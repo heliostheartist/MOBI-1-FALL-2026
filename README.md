@@ -16,6 +16,6 @@ Ví dụ: `feat/receipt-upload`, `docs/branch-commit-rules`.
 
 ## Nội dung commit
 
-Theo dạng `<loại>: <mô tả ngắn>`, dùng cùng các loại ở trên. Mô tả bằng động từ, nêu đúng thay đổi và không kết thúc bằng dấu chấm.
+Theo dạng `<loại>(<mã>): <mô tả ngắn>`, dùng cùng các loại ở trên. `<mã>` là mã công việc liên quan. Mô tả bằng động từ, nêu đúng thay đổi và không kết thúc bằng dấu chấm.
 
-Ví dụ: `feat: thêm tải ảnh hóa đơn`, `docs: bổ sung quy tắc commit`.
+Ví dụ: `feat(t1): adding UI xml`, `fix(d4): reject duplicate check-ins`, `docs(readme): update commit convention`.
