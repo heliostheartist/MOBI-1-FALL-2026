@@ -1,19 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Hello World!"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/screen_bg">
+    <FrameLayout android:id="@+id/screen_container" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" />
+    <LinearLayout android:id="@+id/bottom_navigation" android:layout_width="match_parent"
+        android:layout_height="68dp" android:gravity="center" android:orientation="horizontal"
+        android:background="@color/white" android:paddingHorizontal="8dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp">
+            <TextView android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center" android:text="⌂" android:textColor="@color/muted" android:textSize="23sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Trang chủ" android:textColor="@color/muted" android:textSize="10sp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/nav_events" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp" android:background="@drawable/nav_selected">
+            <TextView android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center" android:text="▣" android:textColor="@color/primary" android:textSize="21sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Sự kiện" android:textColor="@color/primary" android:textSize="10sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp">
+            <TextView android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center" android:text="▦" android:textColor="@color/muted" android:textSize="21sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Quét QR" android:textColor="@color/muted" android:textSize="10sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp">
+            <TextView android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center" android:text="♧" android:textColor="@color/muted" android:textSize="21sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Thông báo" android:textColor="@color/muted" android:textSize="10sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp">
+            <TextView android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center" android:text="♙" android:textColor="@color/muted" android:textSize="21sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Cá nhân" android:textColor="@color/muted" android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
