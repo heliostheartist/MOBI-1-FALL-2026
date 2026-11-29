@@ -2,4 +2,10 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="screen_bg">#F4F8F9</color>
+    <color name="ink">#12364A</color>
+    <color name="muted">#718796</color>
+    <color name="primary">#009FC2</color>
+    <color name="chip_bg">#E3F5F8</color>
+    <color name="line">#DCE7EA</color>
 </resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="18dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/form_back" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center_vertical" android:text="‹  Trở lại" android:textColor="@color/primary" android:textSize="14sp" />
+        <TextView android:id="@+id/form_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="Thêm thành viên" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
+        <View android:layout_width="48dp" android:layout_height="1dp" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:text="Thông tin thành viên" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
+            <TextView style="@style/FormLabel" android:text="Họ và tên" />
+            <EditText android:id="@+id/form_name" style="@style/FormInput" android:hint="Nhập họ và tên" android:inputType="textPersonName" />
+            <TextView style="@style/FormLabel" android:text="Mã số sinh viên" />
+            <EditText android:id="@+id/form_student_id" style="@style/FormInput" android:hint="Ví dụ: 2403700123" android:inputType="text" />
+            <TextView style="@style/FormLabel" android:text="Email" />
+            <EditText android:id="@+id/form_email" style="@style/FormInput" android:hint="ten@example.com" android:inputType="textEmailAddress" />
+            <TextView style="@style/FormLabel" android:text="Số điện thoại" />
+            <EditText android:id="@+id/form_phone" style="@style/FormInput" android:hint="0901234567" android:inputType="phone" />
+            <TextView style="@style/FormLabel" android:text="Ban" />
+            <Spinner android:id="@+id/form_department" android:layout_width="match_parent" android:layout_height="48dp" android:background="@drawable/input_bg" android:paddingHorizontal="12dp" />
+            <TextView style="@style/FormLabel" android:text="Vai trò" />
+            <Spinner android:id="@+id/form_role" android:layout_width="match_parent" android:layout_height="48dp" android:background="@drawable/input_bg" android:paddingHorizontal="12dp" />
+            <TextView android:id="@+id/form_password_label" style="@style/FormLabel" android:text="Mật khẩu khởi tạo" />
+            <EditText android:id="@+id/form_password" style="@style/FormInput" android:hint="Tối thiểu 8 ký tự" android:inputType="textPassword" />
+            <TextView android:id="@+id/form_status" style="@style/FormLabel" android:text="Trạng thái: Đang hoạt động" />
+        </LinearLayout>
+    </ScrollView>
+    <Button android:id="@+id/save_member" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:layout_marginBottom="12dp" android:backgroundTint="@color/primary" android:text="Lưu thành viên" android:textAllCaps="false" android:textColor="@color/white" android:textSize="15sp" />
+</LinearLayout>
