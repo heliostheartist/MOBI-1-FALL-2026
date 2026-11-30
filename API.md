@@ -60,7 +60,7 @@ App dựa vào `code` để xử lý, `message` là tiếng Việt để hiển 
 | 400 | `QR_EXPIRED` | Token QR hết hạn hoặc không hợp lệ |
 | 400 | `EVENT_STARTED` | Hủy đăng ký khi sự kiện đã bắt đầu |
 | 401 | `UNAUTHORIZED` | Thiếu token, token sai, sai email/mật khẩu |
-| 401 | `TOKEN_EXPIRED` | Token hết hạn: app chuyển về màn đăng nhập |
+| 401 | `TOKEN_EXPIRED` | Token hết hạn **hoặc mật khẩu đã đổi**: app chuyển về màn đăng nhập |
 | 403 | `FORBIDDEN` | Không đủ quyền |
 | 403 | `ACCOUNT_NOT_APPROVED` | Tài khoản `pending` gọi API nhóm sự kiện, điểm danh, thông báo, thống kê |
 | 403 | `ACCOUNT_DISABLED` | Tài khoản `left` hoặc `locked` |
@@ -72,6 +72,7 @@ App dựa vào `code` để xử lý, `message` là tiếng Việt để hiển 
 | 409 | `EVENT_CANCELLED` | Sự kiện đã hủy |
 | 409 | `ALREADY_CHECKED_IN` | **Điểm danh trùng** |
 | 409 | `DEPARTMENT_NOT_EMPTY` | Xóa ban còn thành viên |
+| 429 | `TOO_MANY_REQUESTS` | Đăng nhập/quên mật khẩu quá nhiều lần: báo người dùng đợi 15 phút |
 
 ---
 
@@ -128,13 +129,18 @@ Luôn trả 200 (không tiết lộ email có tồn tại hay không). Server g�
 ```json
 { "email": "an@example.com", "code": "483920", "new_password": "matkhaumoi1" }
 ```
-Lỗi: 400 `VALIDATION_ERROR` khi mã sai hoặc hết hạn.
+Lỗi: 400 `VALIDATION_ERROR` khi mã sai, hết hạn hoặc đã dùng; sai quá 5 lần thì mã bị khóa (phải xin mã mới). Đặt lại thành công thì mọi token cũ bị vô hiệu.
 
 ### PUT `/auth/change-password`
 ```json
+// Request
 { "old_password": "12345678", "new_password": "matkhaumoi1" }
+
+// Response 200
+{ "data": { "message": "Đã đổi mật khẩu", "token": "<jwt mới>", "expires_in": 604800 } }
 ```
-Lỗi: 400 `VALIDATION_ERROR` khi mật khẩu cũ sai. Mật khẩu mới tối thiểu 8 ký tự.
+Lỗi: 400 `VALIDATION_ERROR` khi mật khẩu cũ sai, mật khẩu mới dưới 8 ký tự (tối đa 72) hoặc trùng mật khẩu cũ.
+**Token cũ bị vô hiệu ngay** (các máy khác phải đăng nhập lại, nhận 401 `TOKEN_EXPIRED`). App **phải thay token đang lưu bằng `token` mới** trong phản hồi để không bị đăng xuất.
 
 ### GET `/me`
 Trả về đối tượng `user` như trong phản hồi đăng nhập.
@@ -143,6 +149,7 @@ Trả về đối tượng `user` như trong phản hồi đăng nhập.
 ```json
 { "phone": "0912345678" }
 ```
+Số điện thoại bắt đầu bằng `0` hoặc `+84`, theo sau 8–10 chữ số; gửi `null` để xóa. Gửi thêm trường khác (ví dụ `role`) bị từ chối 400.
 
 ### POST `/me/avatar`
 `multipart/form-data`, trường `file` (jpg/png, tối đa 2 MB). Trả `{ "data": { "avatar_url": "https://..." } }`.
@@ -586,3 +593,4 @@ Không có API riêng. App lưu bản sao các phản hồi `GET` (sự kiện, 
 | Ngày | Người sửa | Thay đổi |
 |---|---|---|
 | 26/11/2026 | Long | Bản đầu tiên |
+| 30/11/2026 | Long | `change-password` trả thêm `token` mới và vô hiệu token cũ; thêm mã 429 `TOO_MANY_REQUESTS`; ghi rõ quy tắc số điện thoại; CSDL dùng PostgreSQL |
