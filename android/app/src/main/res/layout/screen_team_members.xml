@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingTop="12dp">
+    <TextView android:id="@+id/team_members_back" android:layout_width="wrap_content" android:layout_height="44dp" android:gravity="center_vertical" android:paddingHorizontal="24dp" android:text="‹  Chi tiết ban" android:textColor="@color/primary" android:textSize="14sp" />
+    <TextView android:id="@+id/team_members_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="24dp" android:paddingTop="10dp" android:text="Gán thành viên" android:textColor="@color/ink" android:textSize="21sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:paddingHorizontal="24dp" android:text="Chọn thành viên muốn thêm hoặc bỏ khỏi ban." android:textColor="@color/muted" android:textSize="13sp" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="18dp" android:paddingHorizontal="24dp">
+        <LinearLayout android:id="@+id/assignable_member_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </ScrollView>
+    <Button android:id="@+id/save_team_members" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginHorizontal="24dp" android:layout_marginVertical="14dp" android:backgroundTint="@color/primary" android:text="Lưu danh sách thành viên" android:textAllCaps="false" android:textColor="@color/white" />
+</LinearLayout>

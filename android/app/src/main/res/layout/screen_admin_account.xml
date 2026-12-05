@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="18dp"
+    android:background="@color/screen_bg">
+    <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:text="Tài khoản Chủ nhiệm" android:textColor="@color/ink" android:textSize="22sp" android:textStyle="bold" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/chair_profile_bg" android:gravity="center_vertical" android:orientation="horizontal" android:padding="18dp">
+        <TextView android:layout_width="60dp" android:layout_height="60dp" android:background="@drawable/avatar_bg" android:gravity="center" android:text="BN" android:textColor="@color/primary" android:textSize="18sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CHỦ NHIỆM HIỆN TẠI" android:textColor="#8FE0EF" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Ban" android:textColor="@color/white" android:textSize="22sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Tài khoản quản trị Blow Nexus" android:textColor="#C6D7DE" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:layout_marginBottom="10dp" android:text="Quản trị tài khoản" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
+    <Button android:id="@+id/open_locked_account" android:layout_width="match_parent" android:layout_height="52dp" android:backgroundTint="@color/white" android:text="Tài khoản đã khóa   →" android:textAllCaps="false" android:textColor="@color/ink" android:textSize="14sp" />
+    <Button android:id="@+id/open_chair_transfer" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:backgroundTint="@color/white" android:text="Chuyển giao Chủ nhiệm   →" android:textAllCaps="false" android:textColor="@color/ink" android:textSize="14sp" />
+</LinearLayout>
