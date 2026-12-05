@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="18dp"
+    android:background="@color/screen_bg">
+    <TextView android:id="@+id/transfer_confirmation_back" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:text="‹  Xác nhận chuyển giao" android:textColor="@color/primary" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/nav_selected" android:padding="16dp" android:text="CHỦ NHIỆM MỚI\n\nNguyễn Minh Thư\nTrưởng ban · Ban Truyền thông" android:textColor="@color/ink" android:textSize="16sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/card_bg" android:padding="16dp" android:text="Kiểm tra đúng người kế nhiệm\n\n• Người được chọn nhận toàn quyền Chủ nhiệm.\n• Bạn chuyển về vai trò Thành viên.\n• Phiên quản trị hiện tại sẽ kết thúc." android:textColor="@color/ink" android:textSize="14sp" />
+    <EditText android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/card_bg" android:hint="Mật khẩu hiện tại" android:inputType="textPassword" android:padding="16dp" />
+    <Button android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:backgroundTint="#B54747" android:text="Xác nhận chuyển giao Chủ nhiệm" android:textAllCaps="false" android:textColor="@color/white" />
+</LinearLayout>

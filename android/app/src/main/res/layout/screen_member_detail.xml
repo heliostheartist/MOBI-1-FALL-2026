@@ -5,7 +5,8 @@
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="Chi tiết thành viên" android:textColor="@color/ink" android:textSize="18sp" android:textStyle="bold" />
         <TextView android:id="@+id/edit_member" android:layout_width="44dp" android:layout_height="48dp" android:gravity="center" android:text="Sửa" android:textColor="@color/primary" android:textSize="14sp" />
     </LinearLayout>
-    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="18dp">
+    <Button android:id="@+id/open_member_permissions" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="12dp" android:backgroundTint="@color/chip_bg" android:text="Phân quyền hệ thống" android:textAllCaps="false" android:textColor="@color/primary" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="18dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:paddingVertical="20dp" android:background="@drawable/card_bg">
                 <TextView android:id="@+id/detail_avatar" android:layout_width="76dp" android:layout_height="76dp" android:gravity="center" android:background="@drawable/avatar_bg" android:text="TH" android:textColor="@color/primary" android:textSize="22sp" android:textStyle="bold" />
