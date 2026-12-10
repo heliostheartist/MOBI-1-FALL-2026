@@ -10,3 +10,11 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# ---- Module đăng nhập / hồ sơ (Long) ----
+# Gson đọc/ghi các lớp này theo tên trường nên không được đổi tên khi tối ưu bản release
+-keep class com.example.blow_nexus.core.network.dto.** { *; }
+-keepclassmembers class com.example.blow_nexus.core.network.ErrorEnvelope { *; }
+-keepclassmembers class com.example.blow_nexus.core.network.ErrorBody { *; }
+-keepattributes Signature
+-keepattributes *Annotation*

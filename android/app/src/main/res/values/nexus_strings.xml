@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="brand_name">Blow Nexus</string>
+    <string name="brand_tagline">Kết nối đam mê, lan tỏa giá trị</string>
+
+    <!-- Chung -->
+    <string name="cancel">Hủy</string>
+    <string name="save">Lưu</string>
+    <string name="saving">Đang lưu…</string>
+    <string name="back">Quay lại</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Mật khẩu</string>
+    <string name="hint_email">ten@student.edu.vn</string>
+
+    <!-- Lỗi -->
+    <string name="error_network">Không thể kết nối tới máy chủ. Kiểm tra kết nối mạng và thử lại.</string>
+    <string name="error_timeout">Máy chủ phản hồi quá chậm. Vui lòng thử lại.</string>
+    <string name="error_generic">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
+    <string name="error_not_admin">Tài khoản này không có quyền ban chủ nhiệm. Hãy dùng đăng nhập thành viên.</string>
+    <string name="session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="session_disabled">Tài khoản của bạn đã bị khóa hoặc đã rời CLB.</string>
+
+    <!-- Kiểm tra dữ liệu nhập -->
+    <string name="v_email_empty">Vui lòng nhập email</string>
+    <string name="v_email_invalid">Email không hợp lệ</string>
+    <string name="v_password_empty">Vui lòng nhập mật khẩu</string>
+    <string name="v_password_short">Mật khẩu tối thiểu 8 ký tự</string>
+    <string name="v_password_long">Mật khẩu tối đa 72 ký tự</string>
+    <string name="v_password_same">Mật khẩu mới phải khác mật khẩu cũ</string>
+    <string name="v_confirm_mismatch">Mật khẩu nhập lại không khớp</string>
+    <string name="v_old_password_empty">Vui lòng nhập mật khẩu hiện tại</string>
+    <string name="v_code_invalid">Mã gồm 6 chữ số</string>
+    <string name="v_phone_invalid">Số điện thoại không hợp lệ (bắt đầu bằng 0 hoặc +84)</string>
+    <string name="v_reason_empty">Vui lòng nhập lý do khóa</string>
+
+    <!-- 01 Chào mừng -->
+    <string name="welcome_brand">BLOW NEXUS</string>
+    <string name="welcome_tagline">Kết nối cộng đồng</string>
+    <string name="welcome_illustration_desc">Logo Blow Nexus</string>
+    <string name="welcome_tag">KẾT NỐI · THAM GIA · PHÁT TRIỂN</string>
+    <string name="welcome_headline">Cùng nhau tạo nên\nđiều khác biệt.</string>
+    <string name="welcome_body">Một nơi cho mọi hoạt động câu lạc bộ.\nGắn kết hôm nay, bứt phá ngày mai.</string>
+    <string name="welcome_login">Đăng nhập  →</string>
+    <string name="welcome_footer">Blow Nexus  /  Ứng dụng quản lý CLB</string>
+
+    <!-- 02 Đăng nhập thành viên -->
+    <string name="login_title">Chào mừng trở lại</string>
+    <string name="login_subtitle">Đăng nhập để tiếp tục</string>
+    <string name="login_headline">Câu lạc bộ của bạn,\nluôn trong tầm tay.</string>
+    <string name="login_button">Đăng nhập</string>
+    <string name="login_info">Tài khoản do ban chủ nhiệm cấp. Vui lòng liên hệ ban chủ nhiệm nếu bạn chưa có tài khoản.</string>
+    <string name="login_switch_admin">Đăng nhập dành cho ban chủ nhiệm</string>
+    <string name="logging_in">Đang đăng nhập…</string>
+    <string name="forgot_link">Quên mật khẩu?</string>
+
+    <!-- 19 Đăng nhập ban chủ nhiệm -->
+    <string name="admin_title">Đăng nhập quản trị</string>
+    <string name="admin_subtitle">Dành riêng cho ban chủ nhiệm</string>
+    <string name="admin_headline">Không gian quản trị,\nkết nối đội ngũ.</string>
+    <string name="admin_button">Đăng nhập ban chủ nhiệm</string>
+    <string name="admin_info">Chỉ tài khoản được cấp quyền ban chủ nhiệm mới truy cập được khu vực quản trị.</string>
+    <string name="admin_switch_member">Đăng nhập với tài khoản thành viên</string>
+
+    <!-- 03 Quên mật khẩu -->
+    <string name="forgot_title">Quên mật khẩu</string>
+    <string name="forgot_subtitle">Khôi phục tài khoản an toàn</string>
+    <string name="forgot_card_title">Lấy lại kết nối.</string>
+    <string name="forgot_card_body">Nhập email của tài khoản. Chúng tôi sẽ gửi hướng dẫn đặt lại mật khẩu cho bạn.</string>
+    <string name="label_account_email">Email tài khoản</string>
+    <string name="forgot_send">Gửi hướng dẫn qua email</string>
+    <string name="forgot_sending">Đang gửi…</string>
+    <string name="forgot_resend_wait">Gửi lại sau %1$ds</string>
+    <string name="forgot_resend">Gửi lại hướng dẫn</string>
+    <string name="forgot_info">Kiểm tra cả hộp thư rác. Bạn có thể yêu cầu gửi lại sau 60 giây.</string>
+    <string name="forgot_sent_info">Nếu email %1$s có tài khoản, mã đặt lại mật khẩu đã được gửi. Kiểm tra cả hộp thư rác.</string>
+    <string name="forgot_enter_code">Nhập mã đặt lại mật khẩu</string>
+    <string name="back_to_login">Quay lại đăng nhập</string>
+
+    <!-- Đặt lại mật khẩu (bước sau 03, chưa có trong Figma) -->
+    <string name="reset_title">Đặt lại mật khẩu</string>
+    <string name="reset_subtitle">Nhập mã trong email</string>
+    <string name="reset_card_title">Gần xong rồi.</string>
+    <string name="reset_card_body">Nhập mã 6 chữ số đã gửi tới email và đặt mật khẩu mới.</string>
+    <string name="label_code">Mã xác nhận</string>
+    <string name="hint_code">6 chữ số</string>
+    <string name="label_new_password">Mật khẩu mới</string>
+    <string name="label_confirm_password">Nhập lại mật khẩu mới</string>
+    <string name="reset_submit">Đặt lại mật khẩu</string>
+    <string name="reset_submitting">Đang xử lý…</string>
+    <string name="reset_success">Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</string>
+
+    <!-- 10 Cá nhân -->
+    <string name="profile_title">Cá nhân</string>
+    <string name="profile_subtitle">Thông tin &amp; hoạt động của bạn</string>
+    <string name="profile_card_tag">THẺ THÀNH VIÊN / BLOW NEXUS</string>
+    <string name="notifications_desc">Thông báo</string>
+    <string name="stat_attended">Đã tham gia</string>
+    <string name="stat_rate">Chuyên cần</string>
+    <string name="stat_upcoming">Sắp diễn ra</string>
+    <string name="profile_info_title">Thông tin cá nhân</string>
+    <string name="profile_phone_empty">Chưa cập nhật số điện thoại</string>
+    <string name="profile_edit">Chỉnh sửa hồ sơ  →</string>
+    <string name="history_title">Lịch sử tham gia</string>
+    <string name="history_see_all">Xem tất cả</string>
+    <string name="history_collapse">Thu gọn</string>
+    <string name="history_empty">Chưa có lịch sử tham gia.</string>
+    <string name="history_unavailable">Chưa tải được lịch sử tham gia. Kéo xuống để thử lại.</string>
+    <string name="change_password">Đổi mật khẩu</string>
+    <string name="logout">Đăng xuất</string>
+    <string name="logout_title">Đăng xuất?</string>
+    <string name="logout_message">Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng.</string>
+    <string name="status_active">Đang hoạt động</string>
+    <string name="status_pending">Chờ duyệt</string>
+    <string name="status_inactive">Ngừng hoạt động</string>
+    <string name="hist_present">Đã có mặt</string>
+    <string name="hist_absent">Vắng mặt</string>
+    <string name="hist_upcoming">Sắp diễn ra</string>
+    <string name="role_owner">Chủ nhiệm</string>
+    <string name="role_exec">Ban điều hành</string>
+    <string name="role_member">Thành viên</string>
+
+    <!-- Hộp thoại hồ sơ -->
+    <string name="change_pw_title">Đổi mật khẩu</string>
+    <string name="label_old_password">Mật khẩu hiện tại</string>
+    <string name="change_pw_success">Đã đổi mật khẩu</string>
+    <string name="edit_title">Chỉnh sửa hồ sơ</string>
+    <string name="edit_note">Họ tên, email và MSSV do ban chủ nhiệm quản lý. Bạn có thể cập nhật số điện thoại.</string>
+    <string name="label_phone">Số điện thoại</string>
+    <string name="hint_phone">0912 345 678</string>
+    <string name="edit_success">Đã cập nhật hồ sơ</string>
+
+    <!-- Thanh điều hướng dưới -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_events">Sự kiện</string>
+    <string name="nav_scan">Quét QR</string>
+    <string name="nav_notifications">Thông báo</string>
+    <string name="nav_profile">Cá nhân</string>
+
+    <!-- Màn tạm cho module khác -->
+    <string name="placeholder_owner">Màn hình này do thành viên khác trong nhóm phụ trách. Thay bằng Fragment và layout thật khi làm xong.</string>
+    <string name="owner_name_dat">Thành Đạt</string>
+    <string name="owner_name_van_anh">Vân Anh</string>
+    <string name="owner_name_vy">Phương Vy</string>
+    <string name="owner_name_thien">Hoàng Thiên</string>
+    <string name="home_title">Trang chủ</string>
+    <string name="events_title">Sự kiện</string>
+    <string name="scan_title">Quét QR điểm danh</string>
+    <string name="notifications_title">Thông báo</string>
+    <string name="admin_home_title">Tổng quan quản trị</string>
+    <string name="member_detail_title">Chi tiết thành viên</string>
+    <string name="transfer_title">Chuyển giao Chủ nhiệm</string>
+    <string name="open_owner_account">Tài khoản Chủ nhiệm (QT-18)</string>
+    <string name="open_lock_demo">Mở màn Khóa tài khoản (QT-21)</string>
+
+    <!-- QT-18 Tài khoản Chủ nhiệm -->
+    <string name="owner_title">Tài khoản Chủ nhiệm</string>
+    <string name="owner_subtitle">Quyền hạn &amp; quản lý tư cách</string>
+    <string name="owner_card_title">Tài khoản Chủ nhiệm</string>
+    <string name="owner_card_tag">Blow Nexus · Quyền quản trị CLB</string>
+    <string name="owner_card_body">Quản lý tư cách thành viên và người kế nhiệm.</string>
+    <string name="owner_section_membership">Tư cách &amp; tài khoản</string>
+    <string name="owner_leave_lock">Rời CLB / khóa tài khoản  →</string>
+    <string name="owner_leave_lock_desc">UC13 · Xem đơn xin rời CLB, duyệt kết quả hoặc khóa quyền đăng nhập.</string>
+    <string name="owner_section_rights">Quyền Chủ nhiệm</string>
+    <string name="owner_transfer">Chuyển giao Chủ nhiệm  →</string>
+    <string name="owner_transfer_desc">UC20 · Chọn người kế nhiệm và xác nhận thay đổi quyền quản trị.</string>
+    <string name="owner_only_title">Chỉ hiển thị với Chủ nhiệm</string>
+    <string name="owner_only_body">Các thao tác quan trọng đều có màn xác nhận trước khi hoàn tất.</string>
+    <string name="owner_back_overview">Về tổng quan quản trị</string>
+    <string name="owner_forbidden">Chỉ Chủ nhiệm mới mở được màn này.</string>
+
+    <!-- QT-21 Khóa tài khoản -->
+    <string name="lock_title">Khóa tài khoản</string>
+    <string name="lock_subtitle">UC13 · Xác nhận thao tác</string>
+    <string name="lock_member_status_active">Tài khoản đang hoạt động</string>
+    <string name="lock_warn_title">Chỉ khóa quyền đăng nhập</string>
+    <string name="lock_warn_body">Thành viên sẽ không thể đăng nhập vào CLB cho đến khi được mở khóa. Thao tác này không chấm dứt tư cách thành viên và không duyệt đơn xin rời.</string>
+    <string name="lock_reason_label">Lý do khóa *</string>
+    <string name="lock_reason_hint">Tạm khóa theo yêu cầu của thành viên để kiểm tra và bảo vệ tài khoản.</string>
+    <string name="lock_effect_title">Có hiệu lực sau khi xác nhận</string>
+    <string name="lock_effect_body">Chỉ người có quyền quản trị được thực hiện. Lý do khóa được lưu để tra cứu.</string>
+    <string name="lock_confirm">Xác nhận khóa tài khoản</string>
+    <string name="lock_cancel">Hủy, giữ tài khoản hoạt động</string>
+    <string name="lock_demo_done">Đã ghi nhận yêu cầu khóa (bản demo: chưa nối API UC13).</string>
+
+    <string name="avatar_desc">Ảnh đại diện</string>
+    <string name="avatar_change">Đổi ảnh đại diện</string>
+    <string name="avatar_uploading">Đang tải ảnh lên…</string>
+    <string name="avatar_success">Đã cập nhật ảnh đại diện</string>
+    <string name="avatar_read_error">Không đọc được ảnh, vui lòng chọn ảnh khác</string>
+    <string name="open_admin_app">Mở giao diện quản trị của nhóm</string>
+</resources>
