@@ -10,10 +10,10 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.FragmentResetPasswordBinding
+import com.example.blow_nexus.databinding.TvFragmentResetPasswordBinding
 
 class ResetPasswordFragment :
-    ViewBindingFragment<FragmentResetPasswordBinding>(FragmentResetPasswordBinding::inflate) {
+    ViewBindingFragment<TvFragmentResetPasswordBinding>(TvFragmentResetPasswordBinding::inflate) {
 
     private val vm: ResetPasswordViewModel by appViewModels { ResetPasswordViewModel(it.authRepository) }
 

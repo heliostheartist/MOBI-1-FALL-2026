@@ -14,12 +14,12 @@
     <fragment
         android:id="@+id/welcomeFragment"
         android:name="com.example.blow_nexus.ui.welcome.WelcomeFragment"
-        tools:layout="@layout/fragment_welcome" />
+        tools:layout="@layout/tv_fragment_welcome" />
 
     <fragment
         android:id="@+id/loginFragment"
         android:name="com.example.blow_nexus.ui.auth.LoginFragment"
-        tools:layout="@layout/fragment_login">
+        tools:layout="@layout/tv_fragment_login">
         <argument
             android:name="isAdmin"
             android:defaultValue="false"
@@ -29,12 +29,12 @@
     <fragment
         android:id="@+id/forgotPasswordFragment"
         android:name="com.example.blow_nexus.ui.auth.ForgotPasswordFragment"
-        tools:layout="@layout/fragment_forgot_password" />
+        tools:layout="@layout/tv_fragment_forgot_password" />
 
     <fragment
         android:id="@+id/resetPasswordFragment"
         android:name="com.example.blow_nexus.ui.auth.ResetPasswordFragment"
-        tools:layout="@layout/fragment_reset_password">
+        tools:layout="@layout/tv_fragment_reset_password">
         <argument
             android:name="email"
             android:defaultValue=""
@@ -44,18 +44,18 @@
     <fragment
         android:id="@+id/profileFragment"
         android:name="com.example.blow_nexus.ui.profile.ProfileFragment"
-        tools:layout="@layout/fragment_profile" />
+        tools:layout="@layout/tv_fragment_profile" />
 
     <!-- ===== Khu quản trị: màn của Long (QT-18, QT-21) ===== -->
     <fragment
         android:id="@+id/ownerAccountFragment"
         android:name="com.example.blow_nexus.ui.admin.OwnerAccountFragment"
-        tools:layout="@layout/fragment_owner_account" />
+        tools:layout="@layout/pt_fragment_owner_account" />
 
     <fragment
         android:id="@+id/lockAccountFragment"
         android:name="com.example.blow_nexus.ui.admin.LockAccountFragment"
-        tools:layout="@layout/fragment_lock_account">
+        tools:layout="@layout/pt_fragment_lock_account">
         <argument android:name="memberId" android:defaultValue="0" app:argType="integer" />
         <argument android:name="memberName" android:defaultValue="Trần Huỳnh Long" app:argType="string" />
         <argument android:name="memberMeta" android:defaultValue="2403700010 · Ban Truyền thông" app:argType="string" />

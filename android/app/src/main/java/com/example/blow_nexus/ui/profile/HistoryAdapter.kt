@@ -7,16 +7,16 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.logic.HistoryStatus
-import com.example.blow_nexus.databinding.ItemHistoryBinding
+import com.example.blow_nexus.databinding.TvItemHistoryBinding
 
 data class HistoryRow(val eventId: Int, val title: String, val dateLabel: String, val status: HistoryStatus)
 
 class HistoryAdapter : ListAdapter<HistoryRow, HistoryAdapter.VH>(Diff) {
 
-    class VH(val b: ItemHistoryBinding) : RecyclerView.ViewHolder(b.root)
+    class VH(val b: TvItemHistoryBinding) : RecyclerView.ViewHolder(b.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(ItemHistoryBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        VH(TvItemHistoryBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val row = getItem(position)

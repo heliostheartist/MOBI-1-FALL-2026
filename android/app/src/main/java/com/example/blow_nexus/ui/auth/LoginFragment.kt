@@ -9,10 +9,10 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.FragmentLoginBinding
+import com.example.blow_nexus.databinding.TvFragmentLoginBinding
 
 /** Dùng chung cho màn 02 (thành viên) và QT-09 (ban chủ nhiệm) qua đối số isAdmin. */
-class LoginFragment : ViewBindingFragment<FragmentLoginBinding>(FragmentLoginBinding::inflate) {
+class LoginFragment : ViewBindingFragment<TvFragmentLoginBinding>(TvFragmentLoginBinding::inflate) {
 
     private val vm: LoginViewModel by appViewModels { LoginViewModel(it.authRepository) }
     private val isAdmin get() = requireArguments().getBoolean("isAdmin", false)

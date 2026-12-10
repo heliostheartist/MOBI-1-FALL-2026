@@ -8,14 +8,14 @@ import androidx.navigation.fragment.findNavController
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.logic.Validators
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.FragmentLockAccountBinding
+import com.example.blow_nexus.databinding.PtFragmentLockAccountBinding
 
 /**
  * QT-21: Khóa tài khoản (UI với dữ liệu giả, task L15).
  * Chưa gọi API: khi nối thật sẽ gọi PATCH /members/{id}/status với { status: "locked", reason }.
  */
 class LockAccountFragment :
-    ViewBindingFragment<FragmentLockAccountBinding>(FragmentLockAccountBinding::inflate) {
+    ViewBindingFragment<PtFragmentLockAccountBinding>(PtFragmentLockAccountBinding::inflate) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = binding
