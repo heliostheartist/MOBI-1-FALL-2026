@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
     private fun showTeams() {
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_teams)
-        val view = layoutInflater.inflate(R.layout.pt_screen_teams, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_teams, container, false)
         container.removeAllViews(); container.addView(view)
         val addTeam = view.findViewById<TextView>(R.id.add_team)
         addTeam.setOnClickListener { showTeamForm(null) }
@@ -90,7 +90,7 @@ class MainActivity : AppCompatActivity() {
         val list = view.findViewById<LinearLayout>(R.id.team_list)
         list.removeAllViews()
         teams.forEach { team ->
-            val card = layoutInflater.inflate(R.layout.pt_item_team, list, false)
+            val card = layoutInflater.inflate(R.layout.qt_item_team, list, false)
             card.findViewById<TextView>(R.id.team_name).text = team.name
             card.findViewById<TextView>(R.id.team_summary).text = team.description
             card.findViewById<TextView>(R.id.team_member_count).text = team.memberCount.toString()
@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTeamForm(team: ClubTeam?) {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_team_form, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_team_form, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.team_form_title).text = if (team == null) "Tạo ban mới" else "Sửa thông tin ban"
         view.findViewById<TextView>(R.id.team_form_back).setOnClickListener { if (team == null) showTeams() else showTeamDetail(team) }
@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTeamDetail(team: ClubTeam) {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_team_detail, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_team_detail, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.team_detail_back).setOnClickListener { showTeams() }
         view.findViewById<TextView>(R.id.team_detail_name).text = team.name
@@ -135,7 +135,7 @@ class MainActivity : AppCompatActivity() {
         list.removeAllViews()
         if (team.members.isEmpty()) list.addView(TextView(this).apply { text = "Ban chưa có thành viên"; setTextColor(getColor(R.color.muted)); setPadding(4, 16, 4, 16) })
         team.members.forEach { name ->
-            val row = layoutInflater.inflate(R.layout.pt_item_team_member, list, false)
+            val row = layoutInflater.inflate(R.layout.qt_item_team_member, list, false)
             row.findViewById<TextView>(R.id.team_member_name).text = name
             row.findViewById<TextView>(R.id.team_member_role).text = teamRole(team, name)
             row.setOnClickListener { chooseTeamRole(team, name) }
@@ -145,13 +145,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTeamMembers(team: ClubTeam) {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_team_members, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_team_members, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.team_members_back).setOnClickListener { showTeamDetail(team) }
         view.findViewById<TextView>(R.id.team_members_title).text = "Thành viên · ${team.name}"
         val list = view.findViewById<LinearLayout>(R.id.assignable_member_list)
         members.forEach { member ->
-            val row = layoutInflater.inflate(R.layout.pt_item_assignable_member, list, false)
+            val row = layoutInflater.inflate(R.layout.qt_item_assignable_member, list, false)
             row.findViewById<TextView>(R.id.assignable_name).text = member.name
             row.findViewById<TextView>(R.id.assignable_meta).text = "${member.studentId} · ${member.department}"
             val check = row.findViewById<CheckBox>(R.id.assignable_check)
@@ -187,7 +187,7 @@ class MainActivity : AppCompatActivity() {
     private fun showList() {
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_teams)
-        val view = layoutInflater.inflate(R.layout.pt_screen_members, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_members, container, false)
         container.removeAllViews()
         container.addView(view)
         view.findViewById<TextView>(R.id.member_list_back).setOnClickListener {
@@ -236,7 +236,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         filtered.forEach { member ->
-            val card = layoutInflater.inflate(R.layout.pt_item_member, list, false)
+            val card = layoutInflater.inflate(R.layout.qt_item_member, list, false)
             card.findViewById<TextView>(R.id.item_name).text = member.name
             card.findViewById<TextView>(R.id.item_meta).text = "${member.studentId} · ${member.department}"
             card.findViewById<TextView>(R.id.item_role).text = "${member.role}   →"
@@ -268,7 +268,7 @@ class MainActivity : AppCompatActivity() {
     private fun showAdminAccount() {
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_profile)
-        val view = layoutInflater.inflate(R.layout.pt_screen_admin_account, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_admin_account, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<Button>(R.id.open_locked_account).setOnClickListener { showLockedAccount() }
         view.findViewById<Button>(R.id.open_chair_transfer).setOnClickListener { showChairTransfer() }
@@ -276,7 +276,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLockedAccount() {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_locked_account, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_locked_account, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.locked_account_back).setOnClickListener { showAdminAccount() }
         view.findViewById<Button>(R.id.locked_account_home).setOnClickListener { showAdminAccount() }
@@ -284,7 +284,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showChairTransfer() {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_chair_transfer, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.chair_transfer_back).setOnClickListener { showAdminAccount() }
         view.findViewById<Button>(R.id.chair_transfer_continue).setOnClickListener { showTransferConfirmation() }
@@ -292,14 +292,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTransferConfirmation() {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_chair_transfer_confirmation, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer_confirmation, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.transfer_confirmation_back).setOnClickListener { showChairTransfer() }
     }
 
     private fun showRolePermission(member: Member) {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_role_permission, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_role_permission, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.role_permission_back).setOnClickListener { showDetail(member) }
         view.findViewById<TextView>(R.id.role_permission_member).text = "${member.name} · ${member.studentId} · Ban ${member.department}"
@@ -329,7 +329,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDetail(member: Member) {
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_member_detail, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_member_detail, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.detail_back).setOnClickListener { showList() }
         view.findViewById<TextView>(R.id.edit_member).setOnClickListener { showForm(member) }
@@ -349,7 +349,7 @@ class MainActivity : AppCompatActivity() {
     private fun showForm(member: Member?) {
         editing = member != null
         bottomNav.visibility = View.GONE
-        val view = layoutInflater.inflate(R.layout.pt_screen_member_form, container, false)
+        val view = layoutInflater.inflate(R.layout.qt_screen_member_form, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.form_title).text = if (editing) "Sửa thành viên" else "Thêm thành viên"
         view.findViewById<TextView>(R.id.form_back).setOnClickListener { if (member == null) showList() else showDetail(member) }

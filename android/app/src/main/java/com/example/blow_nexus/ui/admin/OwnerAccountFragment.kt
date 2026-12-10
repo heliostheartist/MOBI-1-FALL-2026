@@ -7,11 +7,11 @@ import androidx.navigation.fragment.findNavController
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.di.appContainer
 import com.example.blow_nexus.core.ui.ViewBindingFragment
-import com.example.blow_nexus.databinding.PtFragmentOwnerAccountBinding
+import com.example.blow_nexus.databinding.QtFragmentOwnerAccountBinding
 
 /** QT-18: Tài khoản Chủ nhiệm. Chỉ owner được vào; mở QT-21 và QT-23. */
 class OwnerAccountFragment :
-    ViewBindingFragment<PtFragmentOwnerAccountBinding>(PtFragmentOwnerAccountBinding::inflate) {
+    ViewBindingFragment<QtFragmentOwnerAccountBinding>(QtFragmentOwnerAccountBinding::inflate) {
 
     private val session get() = appContainer.session
 
