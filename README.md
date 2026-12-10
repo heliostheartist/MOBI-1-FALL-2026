@@ -1,5 +1,10 @@
 # MOBI-1-FALL-2026
 
+# Quy ước đặt tên file giao diện XML
+
+- Giao diện thành viên: thêm tiền tố `tv_` vào đầu tên file, ví dụ `tv_screen.xml`.
+- Giao diện quản trị: thêm tiền tố `qt_` vào đầu tên file, ví dụ `qt_screen.xml`.
+
 # Quy ước Git
 
 ## Đặt tên nhánh
