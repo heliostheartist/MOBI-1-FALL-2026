@@ -17,11 +17,11 @@ import com.example.blow_nexus.NexusActivity
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.logic.ProfileFormatters
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.FragmentProfileBinding
+import com.example.blow_nexus.databinding.TvFragmentProfileBinding
 import com.example.blow_nexus.ui.session.SessionViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-class ProfileFragment : ViewBindingFragment<FragmentProfileBinding>(FragmentProfileBinding::inflate) {
+class ProfileFragment : ViewBindingFragment<TvFragmentProfileBinding>(TvFragmentProfileBinding::inflate) {
 
     private val vm: ProfileViewModel by appViewModels { ProfileViewModel(it.session, it.profileRepository) }
     private val sessionVm: SessionViewModel by appViewModels { SessionViewModel(it.authRepository) }

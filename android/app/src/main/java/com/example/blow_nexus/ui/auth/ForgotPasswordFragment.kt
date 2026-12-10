@@ -8,10 +8,10 @@ import com.example.blow_nexus.core.di.appViewModels
 import androidx.navigation.fragment.findNavController
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.FragmentForgotPasswordBinding
+import com.example.blow_nexus.databinding.TvFragmentForgotPasswordBinding
 
 class ForgotPasswordFragment :
-    ViewBindingFragment<FragmentForgotPasswordBinding>(FragmentForgotPasswordBinding::inflate) {
+    ViewBindingFragment<TvFragmentForgotPasswordBinding>(TvFragmentForgotPasswordBinding::inflate) {
 
     private val vm: ForgotPasswordViewModel by appViewModels { ForgotPasswordViewModel(it.authRepository) }
 

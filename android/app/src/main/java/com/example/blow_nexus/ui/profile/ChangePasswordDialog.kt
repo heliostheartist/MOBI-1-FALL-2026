@@ -8,7 +8,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.example.blow_nexus.core.di.appViewModels
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.DialogChangePasswordBinding
+import com.example.blow_nexus.databinding.TvDialogChangePasswordBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ChangePasswordDialog : AppCompatDialogFragment() {
@@ -16,7 +16,7 @@ class ChangePasswordDialog : AppCompatDialogFragment() {
     private val vm: ChangePasswordViewModel by appViewModels { ChangePasswordViewModel(it.authRepository) }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val b = DialogChangePasswordBinding.inflate(layoutInflater)
+        val b = TvDialogChangePasswordBinding.inflate(layoutInflater)
         b.btnCancel.setOnClickListener { dismiss() }
         listOf(b.etOld, b.etNew, b.etConfirm).forEach { it.doAfterTextChanged { b.tvError.show(false) } }
         b.btnSave.setOnClickListener {

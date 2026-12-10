@@ -8,7 +8,7 @@ import androidx.core.widget.doAfterTextChanged
 import com.example.blow_nexus.core.di.appViewModels
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.ui.*
-import com.example.blow_nexus.databinding.DialogEditProfileBinding
+import com.example.blow_nexus.databinding.TvDialogEditProfileBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class EditProfileDialog : AppCompatDialogFragment() {
@@ -16,7 +16,7 @@ class EditProfileDialog : AppCompatDialogFragment() {
     private val vm: EditProfileViewModel by appViewModels { EditProfileViewModel(it.profileRepository) }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val b = DialogEditProfileBinding.inflate(layoutInflater)
+        val b = TvDialogEditProfileBinding.inflate(layoutInflater)
         if (savedInstanceState == null) b.etPhone.setText(requireArguments().getString(ARG_PHONE, ""))
         b.btnCancel.setOnClickListener { dismiss() }
         b.etPhone.doAfterTextChanged { b.tvError.show(false) }
