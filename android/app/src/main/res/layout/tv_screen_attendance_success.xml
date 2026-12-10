@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F3F8F9" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Điểm danh" android:textColor="#0D3042" android:textSize="23sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="      Xác nhận tham gia" android:textColor="#607B89" android:textSize="12sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="26dp" android:background="#E4F4EC" android:gravity="center" android:orientation="vertical" android:padding="20dp">
+            <TextView android:layout_width="76dp" android:layout_height="76dp" android:background="#CDEBDD" android:gravity="center" android:text="✓" android:textColor="#16815F" android:textSize="36sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center" android:text="Điểm danh thành công!" android:textColor="#16815F" android:textSize="21sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="Sự có mặt của bạn đã được ghi nhận.\nChúc bạn có một buổi thật ý nghĩa!" android:textColor="#16815F" android:textSize="13sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="#FFFFFF" android:orientation="vertical" android:padding="20dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Workshop kỹ năng làm việc nhóm" android:textColor="#0D3042" android:textSize="18sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="Thành viên: Trần Huỳnh Long\n\nMSSV: 2403700010\n\nThời gian: 07:56 · 21/11/2026\n\nTrạng thái: Đúng giờ" android:textColor="#607B89" android:textSize="13sp" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:background="#0786A3" android:gravity="center" android:text="Về trang chủ" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:background="#FFFFFF" android:gravity="center" android:text="Xem lịch sử tham gia" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>
