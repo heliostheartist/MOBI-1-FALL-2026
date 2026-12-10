@@ -1,0 +1,18 @@
+{
+  "info": {
+    "name": "Blow Nexus · Members API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "UC07–10: list, paginate, search, filter and inspect members. Set baseUrl and adminToken before running."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "adminToken", "value": "" }
+  ],
+  "item": [
+    { "name": "List members (paginated)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/members?page=1&limit=20" } },
+    { "name": "Search by name or student ID", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/members?q=240370&page=1&limit=20" } },
+    { "name": "Filter by department, role and status", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/members?department_id=2&role=member&status=active&page=1&limit=20" } },
+    { "name": "Member detail", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/members/5" } },
+    { "name": "Reject limit over 100", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/members?page=1&limit=101" } }
+  ]
+}
