@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F3F8F9" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Xác nhận rời CLB" android:textColor="#0D3042" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="      UC13 · Duyệt đơn xin rời CLB" android:textColor="#607B89" android:textSize="12sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="108dp" android:layout_marginTop="24dp" android:background="#E2F4F7" android:gravity="center_vertical" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Trần Huỳnh Long" android:textColor="#0D3042" android:textSize="19sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="2403700010 · Ban Truyền thông" android:textColor="#607B89" android:textSize="12sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Thao tác: Duyệt đơn xin rời CLB" android:textColor="#0786A3" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="#FCEBEC" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kết thúc tư cách thành viên" android:textColor="#B54747" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="• Chuyển trạng thái sang Đã rời CLB.\n• Khóa đăng nhập vào tài khoản CLB.\n• Giữ lại lịch sử tham gia và điểm danh.\n• Thông báo kết quả xử lý cho thành viên." android:textColor="#607B89" android:textSize="13sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="#FFFFFF" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ghi chú quyết định" android:textColor="#0D3042" android:textSize="13sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Chấp thuận nguyện vọng xin rời CLB của thành viên." android:textColor="#607B89" android:textSize="13sp" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="#FFFFFF" android:padding="16dp" android:text="Chỉ tiếp tục sau khi đã kiểm tra bàn giao và xác nhận đúng thành viên." android:textColor="#B54747" android:textSize="12sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="16dp" android:background="#B54747" android:gravity="center" android:text="Xác nhận duyệt &amp; khóa tài khoản" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:background="#FFFFFF" android:gravity="center" android:text="Hủy, quay lại kiểm tra" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>
