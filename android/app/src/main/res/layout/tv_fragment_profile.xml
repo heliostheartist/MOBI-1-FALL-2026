@@ -335,6 +335,16 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLeaveClub"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="16dp"
+                android:text="Xin rời CLB"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/chip_bg"
+                android:textColor="@color/brand_primary" />
+
             <!-- Đổi mật khẩu / Đăng xuất -->
             <LinearLayout
                 android:layout_width="match_parent"

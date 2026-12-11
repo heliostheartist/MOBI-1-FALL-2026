@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAuthMiddleware, createAuthRouter, requireActiveMember, requireRole } from './auth.js';
 import { createMembersRouter } from './members.js';
+import { createLeaveRequestsRouter } from './leave-requests.js';
 import { createAttendanceRouter } from './attendance.js';
 import { createEventsRouter } from './events.js';
 
@@ -47,6 +48,12 @@ app.get('/', (req, res) => res.type('html').send(`<!doctype html>
 app.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
 const authenticate = createAuthMiddleware({ pool, jwtSecret });
 app.use('/api/v1', createAuthRouter({ pool, jwtSecret, mailer, uploadDir, publicUrl: process.env.PUBLIC_URL }));
+app.use('/api/v1', createLeaveRequestsRouter({
+  pool,
+  authenticate,
+  requireAdmin: requireRole('owner', 'exec'),
+  requireActiveMember
+}));
 app.get('/api/v1/departments', authenticate, requireActiveMember, async (req, res, next) => {
   try {
     const result = await pool.query(

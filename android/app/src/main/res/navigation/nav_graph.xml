@@ -46,6 +46,18 @@
         android:name="com.example.blow_nexus.ui.profile.ProfileFragment"
         tools:layout="@layout/tv_fragment_profile" />
 
+    <fragment
+        android:id="@+id/leaveClubRequestFragment"
+        android:name="com.example.blow_nexus.ui.profile.LeaveClubRequestFragment"
+        tools:layout="@layout/tv_screen_leave_club_request" />
+
+    <fragment
+        android:id="@+id/leaveClubPendingFragment"
+        android:name="com.example.blow_nexus.ui.profile.LeaveClubPendingFragment"
+        tools:layout="@layout/tv_screen_leave_club_pending">
+        <argument android:name="reason" app:argType="string" android:defaultValue="" />
+    </fragment>
+
     <!-- ===== Khu quản trị: màn của Long (QT-18, QT-21) ===== -->
     <fragment
         android:id="@+id/ownerAccountFragment"

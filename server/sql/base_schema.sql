@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS public.users (
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'active', 'left', 'locked')),
   token_version INTEGER NOT NULL DEFAULT 0,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique_idx ON public.users (lower(email));
 CREATE UNIQUE INDEX IF NOT EXISTS users_mssv_unique_idx ON public.users (mssv) WHERE mssv IS NOT NULL;

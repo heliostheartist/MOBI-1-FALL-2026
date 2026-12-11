@@ -40,6 +40,7 @@ data class MemberDetailDto(
     val role: String,
     val status: String,
     @SerializedName("created_at") val createdAt: String?,
+    @SerializedName("status_reason") val statusReason: String? = null,
     val departments: List<DepartmentDto>?,
     @SerializedName("attendance_summary") val attendanceSummary: AttendanceSummaryDto?,
 )
@@ -63,6 +64,23 @@ data class UpdateMemberRequest(
 
 data class UpdateMemberStatusRequest(
     val status: String,
+    val reason: String? = null,
+)
+
+data class SubmitLeaveRequest(val reason: String)
+
+data class LeaveRequestDto(
+    val id: Long,
+    @SerializedName("user_id") val userId: Long,
+    val reason: String,
+    val status: String,
+    @SerializedName("submitted_at") val submittedAt: String? = null,
+    @SerializedName("decided_at") val decidedAt: String? = null,
+    @SerializedName("full_name") val fullName: String? = null,
+    @SerializedName("student_id") val studentId: String? = null,
+    val email: String? = null,
+    @SerializedName("member_status") val memberStatus: String? = null,
+    @SerializedName("department_names") val departmentNames: String? = null,
 )
 
 data class DepartmentSummaryDto(

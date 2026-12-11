@@ -107,7 +107,7 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
     const id = parsePositiveInt(req.params.id, null);
     if (!id) return badRequest(res, 'id không hợp lệ');
     const result = await pool.query(
-      `SELECT u.id, u.full_name, u.mssv AS student_id, u.email, u.phone, u.avatar_url,
+      `SELECT u.id, u.full_name, u.mssv AS student_id, u.email, u.phone, u.avatar_url, u.status_reason,
               CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
               u.status, u.created_at,
               COALESCE(d.departments, '[]'::json) AS departments,
@@ -134,7 +134,7 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
 
   async function fetchMemberDetail(client, id) {
     const result = await client.query(
-      `SELECT u.id, u.full_name, u.mssv AS student_id, u.email, u.phone, u.avatar_url,
+      `SELECT u.id, u.full_name, u.mssv AS student_id, u.email, u.phone, u.avatar_url, u.status_reason,
               CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
               u.status, u.created_at,
               COALESCE(d.departments, '[]'::json) AS departments,
@@ -322,6 +322,10 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
     if (!STATUSES.has(status)) {
       return badRequest(res, 'Trạng thái không hợp lệ', { status: 'Chỉ chấp nhận active, pending, left hoặc locked' });
     }
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (status === 'locked' && (reason.length < 5 || reason.length > 2000)) {
+      return badRequest(res, 'Lý do khóa phải từ 5 đến 2000 ký tự', { reason: 'Bắt buộc khi khóa tài khoản' });
+    }
     if (String(id) === String(req.user?.id) && status !== 'active') {
       return badRequest(res, 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập');
     }
@@ -338,10 +342,11 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
       await client.query(
         `UPDATE users
          SET status = $1,
-             token_version = token_version + $2,
+             status_reason = CASE WHEN $1 IN ('locked', 'left') THEN NULLIF($2, '') ELSE NULL END,
+             token_version = token_version + $3,
              updated_at = now()
-         WHERE id = $3`,
-        [status, invalidateToken ? 1 : 0, id]
+         WHERE id = $4`,
+        [status, reason, invalidateToken ? 1 : 0, id]
       );
       const detail = await fetchMemberDetail(client, id);
       await client.query('COMMIT');

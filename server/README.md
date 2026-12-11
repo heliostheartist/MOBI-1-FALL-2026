@@ -14,10 +14,15 @@ Backend Express cho Blow Nexus, sử dụng PostgreSQL để lưu tài khoản, 
 | `POST` | `/api/v1/auth/reset-password` | Đặt mật khẩu mới bằng mã 6 chữ số | Công khai |
 | `PUT` | `/api/v1/auth/change-password` | Đổi mật khẩu sau khi xác thực mật khẩu hiện tại | Đã đăng nhập |
 | `GET` | `/api/v1/me` | Lấy hồ sơ tài khoản đang đăng nhập | Đã đăng nhập |
+| `GET` | `/api/v1/me/leave-request` | Lấy đơn rời CLB gần nhất của thành viên | Thành viên đang hoạt động |
+| `POST` | `/api/v1/me/leave-request` | Gửi đơn rời CLB (`reason`, 10–2000 ký tự) | Thành viên đang hoạt động |
 | `PUT` | `/api/v1/me` | Cập nhật số điện thoại | Đã đăng nhập |
 | `POST` | `/api/v1/me/avatar` | Tải ảnh JPG/PNG lên làm ảnh đại diện | Đã đăng nhập |
 | `GET` | `/api/v1/members` | Danh sách thành viên có phân trang, tìm kiếm và bộ lọc | `owner`, `exec` |
 | `GET` | `/api/v1/members/:id` | Chi tiết thành viên và tóm tắt điểm danh | `owner`, `exec` |
+| `GET` | `/api/v1/members/leave-requests?status=pending` | Danh sách đơn rời CLB, đơn mới trước | `owner`, `exec` |
+| `POST` | `/api/v1/members/leave-requests/:id/approve` | Duyệt đơn, đổi tư cách thành viên sang `left` và vô hiệu hóa phiên đăng nhập | `owner`, `exec` |
+| `PATCH` | `/api/v1/members/:id/status` | Cập nhật trạng thái; khi khóa cần gửi thêm `reason` | `owner`, `exec` |
 
 Các request cần xác thực gửi header `Authorization: Bearer <token>`. API trả dữ liệu thành công trong thuộc tính `data`; lỗi có cấu trúc `error.code`, `error.message` và đôi khi có `error.details`.
 
@@ -51,8 +56,11 @@ psql "$DATABASE_URL" -f sql/base_schema.sql
 psql "$DATABASE_URL" -f sql/auth_schema.sql
 psql "$DATABASE_URL" -f sql/member_indexes.sql
 npm install
+npm run db:uc12-13
 npm start
 ```
+
+Migration UC12/UC13 tạo `member_leave_requests` (giữ đơn và trạng thái xử lý), `users.status_reason` (lý do khóa) và `users.updated_at`. Duyệt đơn đặt trạng thái thành viên là `left`, tăng `token_version` để token hiện hành hết hiệu lực, đồng thời giữ nguyên dữ liệu ban và lịch sử sự kiện/điểm danh.
 
 Chế độ tự khởi động lại khi phát triển:
 

@@ -55,6 +55,7 @@ class ProfileFragment : ViewBindingFragment<TvFragmentProfileBinding>(TvFragment
         b.ivAvatar.setOnClickListener { pickImage.launch("image/*") }
         b.tvChangeAvatar.setOnClickListener { pickImage.launch("image/*") }
         b.tvSeeAll.setOnClickListener { vm.toggleExpanded() }
+        b.btnLeaveClub.setOnClickListener { findNavController().navigate(R.id.leaveClubRequestFragment) }
         b.tvEditProfile.setOnClickListener {
             val phone = vm.state.value.user?.phone
             EditProfileDialog.newInstance(phone).show(childFragmentManager, EditProfileDialog.TAG)

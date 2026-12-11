@@ -8,10 +8,12 @@ import com.example.blow_nexus.core.network.api.AuthApi
 import com.example.blow_nexus.core.network.api.AttendanceApi
 import com.example.blow_nexus.core.network.api.MeApi
 import com.example.blow_nexus.core.network.api.MembersApi
+import com.example.blow_nexus.core.network.api.LeaveRequestsApi
 import com.example.blow_nexus.core.session.SessionManager
 import com.example.blow_nexus.data.repository.AuthRepository
 import com.example.blow_nexus.data.repository.AttendanceRepository
 import com.example.blow_nexus.data.repository.MembersRepository
+import com.example.blow_nexus.data.repository.LeaveRequestsRepository
 import com.example.blow_nexus.data.repository.ProfileRepository
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -52,10 +54,12 @@ class AppContainer(context: Context) {
     private val attendanceApi: AttendanceApi = retrofit.create(AttendanceApi::class.java)
     private val meApi: MeApi = retrofit.create(MeApi::class.java)
     private val membersApi: MembersApi = retrofit.create(MembersApi::class.java)
+    private val leaveRequestsApi: LeaveRequestsApi = retrofit.create(LeaveRequestsApi::class.java)
     private val apiCaller = ApiCaller(gson)
 
     val authRepository = AuthRepository(authApi, apiCaller, session)
     val attendanceRepository = AttendanceRepository(attendanceApi, apiCaller)
     val profileRepository = ProfileRepository(meApi, apiCaller, session)
     val membersRepository = MembersRepository(membersApi, apiCaller)
+    val leaveRequestsRepository = LeaveRequestsRepository(leaveRequestsApi, apiCaller)
 }
