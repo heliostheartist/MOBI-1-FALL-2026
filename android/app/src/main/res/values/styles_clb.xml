@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Clb.Label" parent="android:Widget.TextView">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/clb_text</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_medium</item>
+    </style>
+
+    <style name="Clb.Field" parent="android:Widget.TextView">
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/clb_text</item>
+        <item name="android:textColorHint">@color/clb_hint</item>
+    </style>
+
+    <style name="Clb.Field.Edit" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/clb_text</item>
+        <item name="android:textColorHint">@color/clb_hint</item>
+    </style>
+
+    <style name="Clb.Error" parent="android:Widget.TextView">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/clb_error</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- Nút lọc nhỏ, bo 8dp: chọn = teal đặc chữ trắng, thường = trắng -->
+    <style name="Clb.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_bg</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipCornerRadius">8dp</item>
+        <item name="chipMinHeight">30dp</item>
+        <item name="chipStartPadding">6dp</item>
+        <item name="chipEndPadding">6dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+    </style>
+
+    <!-- Nút chính: teal đặc -->
+    <style name="Clb.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/btn_primary_bg</item>
+        <item name="android:textColor">@color/btn_primary_text</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <!-- Nút phụ: nền trắng, chữ navy -->
+    <style name="Clb.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="backgroundTint">@color/clb_surface</item>
+        <item name="strokeColor">@color/clb_border</item>
+        <item name="android:textColor">@color/clb_text</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <!-- Nút nguy hiểm: như nút phụ nhưng chữ đỏ (Hủy sự kiện / Hủy đăng ký) -->
+    <style name="Clb.Button.Danger" parent="Clb.Button.Secondary">
+        <item name="android:textColor">@color/clb_error</item>
+    </style>
+</resources>

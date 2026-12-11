@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Đặt trong <application android:theme="@style/Theme.Clb">. Nếu đã có theme riêng, chép các dòng <item> sang theme đó. -->
+<resources>
+    <style name="Theme.Clb" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/clb_primary</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/clb_notice_bg</item>
+        <item name="colorOnPrimaryContainer">@color/clb_primary</item>
+        <item name="android:windowBackground">@color/clb_bg</item>
+        <item name="android:textColorPrimary">@color/clb_text</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/clb_surface</item>
+    </style>
+</resources>
