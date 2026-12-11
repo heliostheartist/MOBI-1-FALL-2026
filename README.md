@@ -58,6 +58,12 @@ npm run dev
 
 Backend chạy ở `http://localhost:3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` nghĩa là API đã kết nối PostgreSQL.
 
+Ở những lần sau khi chạy dự án, chỉ cần khởi động backend bằng 2 dòng sau:
+```bash
+cd server
+npm run dev
+```
+
 Tài khoản demo mặc định:
 
 | Vai trò | Email | Mật khẩu |
