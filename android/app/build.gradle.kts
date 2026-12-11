@@ -22,7 +22,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "API_BASE_URL", "\"${providers.gradleProperty("API_BASE_URL").orElse("http://10.0.2.2:3000/api/v1").get()}\"")
+        buildConfigField("long", "ATTENDANCE_EVENT_ID", providers.gradleProperty("ATTENDANCE_EVENT_ID").orElse("10").get() + "L")
     }
+    buildFeatures { buildConfig = true }
 
     buildFeatures {
         viewBinding = true
@@ -87,6 +90,12 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.gson)
     implementation(libs.coil)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

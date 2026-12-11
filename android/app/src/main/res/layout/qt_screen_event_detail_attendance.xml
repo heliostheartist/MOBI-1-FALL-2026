@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F3F8F9" android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Chi tiết sự kiện" android:textColor="#0D3042" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:id="@+id/event_detail_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Chi tiết sự kiện" android:textColor="#0D3042" android:textSize="22sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="      Chế độ quản lý · Ban chủ nhiệm" android:textColor="#607B89" android:textSize="12sp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="178dp" android:layout_marginTop="24dp" android:background="#0D3042" android:gravity="center_vertical" android:orientation="vertical" android:padding="20dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="BLOW NEXUS  /  WORKSHOP 2026" android:textColor="#79D6E2" android:textSize="10sp" />
@@ -16,7 +16,7 @@
         <TextView android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical" android:text="Về sự kiện" android:textColor="#0D3042" android:textSize="15sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Thực hành giao tiếp, phân chia công việc và giải quyết vấn đề qua thử thách nhóm." android:textColor="#607B89" android:textSize="13sp" />
         <TextView android:layout_width="match_parent" android:layout_height="62dp" android:layout_marginTop="12dp" android:background="#E2F4F7" android:gravity="center_vertical" android:paddingHorizontal="14dp" android:text="42 đăng ký · 60 chỗ · 34 đã điểm danh\nHạn đăng ký: 20/11/2026, 18:00" android:textColor="#0786A3" android:textSize="12sp" />
-        <TextView android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="14dp" android:background="#0786A3" android:gravity="center" android:text="Mở mã QR điểm danh" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
-        <TextView android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="10dp" android:background="#FFFFFF" android:gravity="center" android:text="Xem danh sách điểm danh" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/open_attendance_qr" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="14dp" android:background="#0786A3" android:gravity="center" android:text="Mở mã QR điểm danh" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/open_attendance_list" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="10dp" android:background="#FFFFFF" android:gravity="center" android:text="Xem danh sách điểm danh" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>
