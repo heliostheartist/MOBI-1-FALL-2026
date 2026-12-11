@@ -389,7 +389,7 @@ Query: `page`, `limit`.
   }
 }
 ```
-- `valid_minutes` mặc định 15, tối đa 120. Token là chuỗi ngẫu nhiên, **không** chứa thông tin cá nhân.
+- `valid_minutes` mặc định 15, tối đa 120; hỗ trợ số thập phân để app điểm danh gửi `0.75` (45 giây). Token là chuỗi ngẫu nhiên, **không** chứa thông tin cá nhân.
 - **Nội dung mã QR** mà app mã hóa bằng ZXing chính là chuỗi `token` (không thêm tiền tố), để app quét lấy được ngay.
 - Gọi lại sẽ tạo token mới và vô hiệu token cũ của sự kiện đó.
 - Chỉ tạo được khi sự kiện chưa `cancelled`.
@@ -412,7 +412,7 @@ Server kiểm tra theo thứ tự: token tồn tại và còn hạn → thành v
 | Đã điểm danh rồi | 409 `ALREADY_CHECKED_IN` |
 | Sự kiện đã hủy | 409 `EVENT_CANCELLED` |
 
-Bảng `attendance` cần ràng buộc `UNIQUE (event_id, user_id)` để chống điểm danh trùng khi hai yêu cầu đến cùng lúc.
+Server hiện khóa dòng đăng ký tương ứng trong transaction và cập nhật `event_registrations.checked_in_at`; migration `server/sql/attendance.sql` bổ sung cột này cùng `check_in_method` và unique index `(event_id, user_id)` để chặn đăng ký trùng.
 
 ### POST `/events/{id}/attendance/manual` (UC31)
 ```json

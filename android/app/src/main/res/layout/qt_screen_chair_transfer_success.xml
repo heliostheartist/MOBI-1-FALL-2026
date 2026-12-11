@@ -3,7 +3,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Chuyển giao hoàn tất" android:textColor="#0D3042" android:textSize="22sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="      UC20 · Cập nhật quyền quản trị" android:textColor="#607B89" android:textSize="12sp" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginTop="24dp" android:background="#E2F4F7" android:gravity="center_vertical" android:orientation="vertical" android:padding="20dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="120dp" android:layout_marginTop="24dp" android:background="#E2F4F7" android:gravity="center_vertical" android:orientation="vertical" android:padding="20dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ĐÃ HOÀN TẤT CHUYỂN GIAO" android:textColor="#0786A3" android:textSize="10sp" android:textStyle="bold" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="CLB đã có Chủ nhiệm mới" android:textColor="#0D3042" android:textSize="20sp" android:textStyle="bold" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Quyền quản trị đã được chuyển cho người kế nhiệm." android:textColor="#607B89" android:textSize="12sp" />
@@ -17,6 +17,6 @@
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Vai trò của bạn: Ban điều hành" android:textColor="#0D3042" android:textSize="14sp" android:textStyle="bold" />
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Phiên quản trị cũ đã kết thúc. Vui lòng đăng nhập lại để tiếp tục với quyền mới." android:textColor="#607B89" android:textSize="12sp" />
         </LinearLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="16dp" android:background="#0786A3" android:gravity="center" android:text="Đăng nhập lại với quyền Ban điều hành" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/transfer_success_continue" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="16dp" android:background="#0786A3" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Đăng nhập lại với quyền Ban điều hành" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

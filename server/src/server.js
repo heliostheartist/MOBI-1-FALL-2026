@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAuthMiddleware, createAuthRouter, requireRole } from './auth.js';
 import { createMembersRouter } from './members.js';
+import { createAttendanceRouter } from './attendance.js';
 
 const { Pool } = pg;
 const app = express();
@@ -50,6 +51,7 @@ app.use('/api/v1/members', createMembersRouter({
   authenticate,
   requireAdmin: requireRole('owner', 'exec')
 }));
+app.use('/api/v1', createAttendanceRouter({ pool, authenticate }));
 app.use((error, req, res, next) => {
   console.error(error);
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Đã xảy ra lỗi máy chủ' } });

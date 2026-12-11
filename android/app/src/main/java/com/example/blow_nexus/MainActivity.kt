@@ -1,6 +1,11 @@
 package com.example.blow_nexus
 
 import android.os.Bundle
+import android.os.CountDownTimer
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -8,6 +13,8 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
 import android.widget.*
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +25,24 @@ import com.example.blow_nexus.core.di.appContainer
 import com.example.blow_nexus.core.ui.launchWhenStarted
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import androidx.core.content.ContextCompat
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 private data class Member(
     val id: Int,
@@ -41,6 +66,29 @@ private data class ClubTeam(
     val roles: MutableMap<String, String> = mutableMapOf()
 )
 
+private data class AttendanceEntry(
+    val userId: Int,
+    val name: String,
+    val studentId: String,
+    var present: Boolean,
+    var checkInTime: String = ""
+)
+
+private data class MemberEvent(
+    val name: String,
+    val date: String,
+    val timeAndPlace: String,
+    val registration: String,
+    val status: String
+)
+
+private data class MemberNotification(
+    val title: String,
+    val message: String,
+    val time: String,
+    var unread: Boolean = true
+)
+
 class MainActivity : AppCompatActivity() {
     private val teams = mutableListOf(
         ClubTeam("Ban Truyền thông", "Trưởng ban: Nguyễn Minh Thư", mutableListOf("Trần Huỳnh Long", "Phạm Đăng Hoàng Thiên"), 48, "Nguyễn Minh Thư"),
@@ -55,10 +103,31 @@ class MainActivity : AppCompatActivity() {
         Member(4, "Trần Nguyễn Phương Vy", "2403700319", "vy@example.com", "0934567890", "Sự kiện", "Ban điều hành", registered = 7, attended = 7),
         Member(5, "Trần Thành Đạt", "2403700251", "dat@example.com", "0905678123", "Kỹ thuật", "Thành viên", registered = 6, attended = 4)
     )
+    private val attendanceEntries = mutableListOf(
+        AttendanceEntry(1, "Trần Huỳnh Long", "2403700010", true, "07:56"),
+        AttendanceEntry(2, "Phạm Đăng Hoàng Thiên", "2403700151", true, "07:58"),
+        AttendanceEntry(3, "Hồ Ngọc Vân Anh", "2403700192", true, "07:59"),
+        AttendanceEntry(4, "Trần Nguyễn Phương Vy", "2403700319", false),
+        AttendanceEntry(5, "Trần Thành Đạt", "2403700251", false)
+    )
+    private val memberEvents = listOf(
+        MemberEvent("Workshop kỹ năng làm việc nhóm", "21.11", "08:00 – 11:00 · Phòng A.301", "42/60 đã đăng ký · Còn 18 chỗ", "Sắp diễn ra"),
+        MemberEvent("Họp CLB tháng 11", "25.11", "18:00 · Phòng B.204", "85/128 đã đăng ký", "Sắp diễn ra"),
+        MemberEvent("Ngày chủ nhật xanh", "29.11", "07:00 · Công viên thành phố", "26/50 đã đăng ký", "Sắp diễn ra"),
+        MemberEvent("Ngày hội thành viên", "12.11", "08:00 · Hội trường", "Đang diễn ra", "Đang diễn ra"),
+        MemberEvent("Tập huấn kỹ năng", "28.10", "08:00 · Phòng A.301", "Đã kết thúc", "Đã kết thúc")
+    )
+    private val memberNotifications = mutableListOf(
+        MemberNotification("Đăng ký ban tổ chức workshop", "Cùng chuẩn bị cho workshop ngày 21/11. Đăng ký trước 18/11 nhé!", "2 giờ trước · Ban chủ nhiệm"),
+        MemberNotification("Cập nhật địa điểm họp CLB", "Buổi họp ngày 25/11 sẽ diễn ra tại phòng B.204. Các bạn nhớ theo dõi lịch nhé!", "4 giờ trước · Ban sự kiện"),
+        MemberNotification("Lịch họp CLB tháng 11", "Hẹn bạn lúc 18:00 ngày 25/11 tại phòng B.204.", "Hôm nay · Ban sự kiện"),
+        MemberNotification("Chào mừng thành viên mới", "Cảm ơn bạn đã trở thành một phần của Blow Nexus.", "12/11/2026 · Ban chủ nhiệm", unread = false)
+    )
     private lateinit var container: FrameLayout
     private lateinit var bottomNav: View
     private var selectedMember: Member? = null
     private var selectedTeam: ClubTeam? = null
+    private var memberListNavId = R.id.nav_teams
     private var editing = false
     private var query = ""
     private var departmentFilter = "Tất cả ban"
@@ -67,15 +136,54 @@ class MainActivity : AppCompatActivity() {
     private var departmentChip = "Tất cả ban"
     private var roleChip = "Vai trò"
     private var statusChip = "Hoạt động"
+    private var attendanceQuery = ""
+    private var attendanceFilter = "present"
+    private var qrGeneration = 1
+    private var attendanceDataLoaded = false
+    private var attendanceRegistered = 42
+    private var attendancePresent = 34
+    private var attendanceAbsent = 8
+    private var statisticsFrom: String? = null
+    private var statisticsTo: String? = null
+    private var qrCountdown: CountDownTimer? = null
+    private var screenBack: (() -> Unit)? = null
+    private var flashEnabled = false
+    private lateinit var cameraPermissionLauncher: ActivityResultLauncher<String>
+    private var camera: Camera? = null
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var cameraExecutor: ExecutorService? = null
+    private val qrScanner = BarcodeScanning.getClient()
+    private var scanInProgress = false
+    private var attendanceTitle = ""
+    private var attendanceCheckedAt = ""
+    private var attendanceMemberName = ""
+    private var attendanceMemberId = ""
+    private var memberEventFilter = "Sắp diễn ra"
+    private var memberEventQuery = ""
+    private var showUnreadNotificationsOnly = false
+    private val otherPresentCount = 31
+    private val otherAbsentCount = 6
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val frame = container.findViewById<FrameLayout>(R.id.member_scan_frame)
+            if (granted && frame != null) bindCamera(frame)
+            else if (frame != null) showCameraPermissionMessage(frame)
+        }
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         container = findViewById(R.id.screen_container)
         bottomNav = findViewById(R.id.bottom_navigation)
         findViewById<View>(R.id.nav_teams).setOnClickListener { showTeams() }
         findViewById<View>(R.id.nav_profile).setOnClickListener { showAdminAccount() }
+        findViewById<View>(R.id.nav_overview).setOnClickListener { showAttendanceStatistics() }
+        findViewById<View>(R.id.nav_events).setOnClickListener { showAttendanceEventDetail() }
+        findViewById<View>(R.id.nav_notifications).setOnClickListener {
+            selectedTeam = null
+            memberListNavId = R.id.nav_notifications
+            showList()
+        }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -88,6 +196,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTeams() {
+        memberListNavId = R.id.nav_teams
+        screenBack = null
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_teams)
         val view = layoutInflater.inflate(R.layout.qt_screen_teams, container, false)
@@ -137,6 +247,8 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<Button>(R.id.open_team_member_list).setOnClickListener {
             departmentFilter = team.name.removePrefix("Ban ")
             departmentChip = departmentFilter
+            selectedTeam = team
+            memberListNavId = R.id.nav_teams
             showList()
         }
         val list = view.findViewById<LinearLayout>(R.id.team_detail_members)
@@ -194,7 +306,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showList() {
         bottomNav.visibility = View.VISIBLE
-        updateBottomNav(R.id.nav_teams)
+        updateBottomNav(memberListNavId)
         val view = layoutInflater.inflate(R.layout.qt_screen_members, container, false)
         container.removeAllViews()
         container.addView(view)
@@ -257,6 +369,673 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(title).setItems(options.toTypedArray()) { _, which -> selected(options[which]) }.show()
     }
 
+    private fun showAttendanceEventDetail() {
+        qrCountdown?.cancel()
+        screenBack = { showTeams() }
+        bottomNav.visibility = View.VISIBLE
+        updateBottomNav(R.id.nav_events)
+        val view = layoutInflater.inflate(R.layout.qt_screen_event_detail_attendance, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.event_detail_back).setOnClickListener { showTeams() }
+        view.findViewById<TextView>(R.id.open_attendance_qr).setOnClickListener { showAttendanceQr() }
+        view.findViewById<TextView>(R.id.open_attendance_list).setOnClickListener { showAttendanceList() }
+    }
+
+    private fun showAttendanceQr() {
+        screenBack = { showAttendanceEventDetail() }
+        qrCountdown?.cancel()
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_attendance_qr, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.attendance_qr_back).setOnClickListener { showAttendanceEventDetail() }
+        view.findViewById<TextView>(R.id.qr_present_counter).text = "${currentPresentCount()}/42"
+        view.findViewById<TextView>(R.id.qr_open_attendance_list).setOnClickListener { showAttendanceList() }
+        view.findViewById<TextView>(R.id.regenerate_attendance_qr).setOnClickListener { createAttendanceQr(view) }
+        createAttendanceQr(view)
+    }
+
+    private fun createAttendanceQr(screen: View) {
+        qrCountdown?.cancel()
+        screen.findViewById<ImageView>(R.id.attendance_qr_art).setImageDrawable(null)
+        screen.findViewById<TextView>(R.id.attendance_qr_countdown).text = "Đang lấy mã từ máy chủ..."
+        val action = screen.findViewById<TextView>(R.id.regenerate_attendance_qr)
+        action.isEnabled = false
+        screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = "Đang tạo mã QR..."
+        apiRequest("POST", "/events/${BuildConfig.ATTENDANCE_EVENT_ID}/qr", JSONObject().put("valid_minutes", 0.75)) { status, body ->
+            action.isEnabled = true
+            if (status !in 200..299) {
+                screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = apiError(body, status)
+                return@apiRequest
+            }
+            try {
+                val data = body.getJSONObject("data")
+                val token = data.getString("token")
+                val expiresAt = Instant.parse(data.getString("expires_at"))
+                val left = (expiresAt.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(0L)
+                val matrix = MultiFormatWriter().encode(token, BarcodeFormat.QR_CODE, 512, 512)
+                val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+                for (y in 0 until matrix.height) for (x in 0 until matrix.width) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                screen.findViewById<ImageView>(R.id.attendance_qr_art).setImageBitmap(bitmap)
+                screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = "QR động · Mã hiệu lực 45 giây"
+                startQrCountdown(screen, left)
+            } catch (_: Exception) {
+                screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = "Phản hồi tạo mã QR không hợp lệ"
+            }
+        }
+    }
+
+    private fun startQrCountdown(screen: View, durationMillis: Long) {
+        qrCountdown?.cancel()
+        val label = screen.findViewById<TextView>(R.id.attendance_qr_countdown)
+        qrCountdown = object : CountDownTimer(durationMillis, 1_000) {
+            override fun onTick(millisUntilFinished: Long) {
+                label.text = "Mã có hiệu lực trong  00:${(millisUntilFinished / 1_000).toString().padStart(2, '0')}"
+            }
+            override fun onFinish() { label.text = "Mã QR đã hết hạn · Tạo lại mã" }
+        }.start()
+    }
+
+    private fun showAttendanceList() {
+        qrCountdown?.cancel()
+        screenBack = { showAttendanceEventDetail() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_attendance_list, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.attendance_list_back).setOnClickListener { showAttendanceEventDetail() }
+        view.findViewById<TextView>(R.id.attendance_filter_present).setOnClickListener { attendanceFilter = "present"; renderAttendanceList(view) }
+        view.findViewById<TextView>(R.id.attendance_filter_absent).setOnClickListener { attendanceFilter = "absent"; renderAttendanceList(view) }
+        view.findViewById<EditText>(R.id.attendance_search).apply {
+            setText(attendanceQuery)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { attendanceQuery = s?.toString().orEmpty(); renderAttendanceList(view) }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        view.findViewById<TextView>(R.id.manual_attendance_action).setOnClickListener { showManualAttendanceDialog(view) }
+        renderAttendanceList(view)
+        loadAttendanceList(view)
+    }
+
+    private fun currentPresentCount() = if (attendanceDataLoaded) attendancePresent else otherPresentCount + attendanceEntries.count { it.present }
+    private fun currentAbsentCount() = if (attendanceDataLoaded) attendanceAbsent else otherAbsentCount + attendanceEntries.count { !it.present }
+
+    private fun loadAttendanceList(screen: View) {
+        apiRequest("GET", "/events/${BuildConfig.ATTENDANCE_EVENT_ID}/attendance") { status, body ->
+            if (status !in 200..299) {
+                Toast.makeText(this, apiError(body, status), Toast.LENGTH_LONG).show()
+                return@apiRequest
+            }
+            try {
+                val data = body.getJSONObject("data")
+                val summary = data.getJSONObject("summary")
+                attendanceRegistered = summary.optInt("registered")
+                attendancePresent = summary.optInt("present")
+                attendanceAbsent = summary.optInt("absent")
+                attendanceEntries.clear()
+                val present = data.getJSONArray("present")
+                for (index in 0 until present.length()) {
+                    val row = present.getJSONObject(index)
+                    val userId = row.getInt("user_id")
+                    attendanceEntries.add(AttendanceEntry(userId, row.optString("full_name").ifBlank { "Thành viên #$userId" }, row.optString("student_id").ifBlank { userId.toString() }, true, row.optString("checked_in_at")))
+                }
+                val absent = data.getJSONArray("absent")
+                for (index in 0 until absent.length()) {
+                    val row = absent.getJSONObject(index)
+                    val userId = row.getInt("user_id")
+                    attendanceEntries.add(AttendanceEntry(userId, row.optString("full_name").ifBlank { "Thành viên #$userId" }, row.optString("student_id").ifBlank { userId.toString() }, false))
+                }
+                attendanceDataLoaded = true
+                renderAttendanceList(screen)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Dữ liệu điểm danh từ API không hợp lệ", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun renderAttendanceList(screen: View) {
+        val present = currentPresentCount()
+        val absent = currentAbsentCount()
+        val registered = if (attendanceDataLoaded) attendanceRegistered else 42
+        screen.findViewById<TextView>(R.id.attendance_registered_count).text = "$registered\nĐăng ký"
+        screen.findViewById<TextView>(R.id.attendance_present_count).text = "$present\nCó mặt"
+        screen.findViewById<TextView>(R.id.attendance_absent_count).text = "${absent.toString().padStart(2, '0')}\nChưa có mặt"
+        screen.findViewById<TextView>(R.id.attendance_filter_present).apply {
+            text = "Có mặt · $present"
+            setBackgroundColor(getColor(if (attendanceFilter == "present") R.color.primary else R.color.chip_bg))
+            setTextColor(getColor(if (attendanceFilter == "present") R.color.white else R.color.primary))
+        }
+        screen.findViewById<TextView>(R.id.attendance_filter_absent).apply {
+            text = "Chưa có mặt · $absent"
+            setBackgroundColor(getColor(if (attendanceFilter == "absent") R.color.primary else R.color.chip_bg))
+            setTextColor(getColor(if (attendanceFilter == "absent") R.color.white else R.color.primary))
+        }
+        val rows = screen.findViewById<LinearLayout>(R.id.attendance_rows)
+        rows.removeAllViews()
+        val filtered = attendanceEntries.filter {
+            it.present == (attendanceFilter == "present") &&
+                (it.name.contains(attendanceQuery, true) || it.studentId.contains(attendanceQuery, true))
+        }
+        if (filtered.isEmpty()) {
+            rows.addView(TextView(this).apply {
+                text = "Không có thành viên phù hợp"
+                setTextColor(getColor(R.color.muted)); textSize = 13f; setPadding(dp(12), dp(16), dp(12), dp(16))
+            })
+        }
+        filtered.forEach { entry ->
+            val row = TextView(this).apply {
+                text = "${entry.name}                         ${if (entry.present) entry.checkInTime else "Chưa điểm danh"}\nID: ${entry.studentId}"
+                setTextColor(getColor(R.color.ink)); textSize = 13f
+                setPadding(dp(14), dp(12), dp(14), dp(8))
+                background = getDrawable(R.drawable.card_bg)
+            }
+            val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+            row.minHeight = dp(62)
+            rows.addView(row, params)
+            if (!entry.present) row.setOnClickListener { confirmManualAttendance(entry, screen) }
+        }
+        screen.findViewById<TextView>(R.id.attendance_list_footer).text = "Hiển thị ${filtered.size} / ${if (attendanceFilter == "present") present else absent}  ·  ${if (attendanceDataLoaded) "Dữ liệu trực tiếp" else "Dữ liệu mẫu · chưa kết nối API"}"
+    }
+
+    private fun showManualAttendanceDialog(screen: View) {
+        val absent = attendanceEntries.filter { !it.present }
+        if (absent.isEmpty()) {
+            Toast.makeText(this, "Tất cả thành viên mẫu đã điểm danh", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Điểm danh thủ công")
+            .setItems(absent.map { "${it.name} · ${it.studentId}" }.toTypedArray()) { _, index ->
+                confirmManualAttendance(absent[index], screen)
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun confirmManualAttendance(entry: AttendanceEntry, screen: View) {
+        AlertDialog.Builder(this)
+            .setTitle("Xác nhận điểm danh")
+            .setMessage("Đánh dấu ${entry.name} có mặt tại sự kiện?")
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Xác nhận") { _, _ ->
+                apiRequest("POST", "/events/${BuildConfig.ATTENDANCE_EVENT_ID}/attendance/manual", JSONObject().put("user_id", entry.userId)) { status, body ->
+                    if (status in 200..299) {
+                        attendanceFilter = "present"
+                        loadAttendanceList(screen)
+                        Toast.makeText(this, "Đã cập nhật điểm danh", Toast.LENGTH_SHORT).show()
+                    } else Toast.makeText(this, apiError(body, status), Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun showMemberProfile() {
+        screenBack = { showTeams() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_profile, container, false)
+        container.removeAllViews(); container.addView(view)
+        val member = members.first { it.studentId == "2403700010" }
+        view.findViewById<TextView>(R.id.member_profile_name).text = member.name
+        view.findViewById<TextView>(R.id.member_profile_meta).text = "${member.studentId}  ·  Ban ${member.department}"
+        view.findViewById<TextView>(R.id.member_profile_email).text = member.email
+        view.findViewById<TextView>(R.id.member_profile_edit).text = "${member.phone}  ·  Chỉnh sửa hồ sơ →"
+        bindMemberNavigation(view, "profile")
+        view.findViewById<TextView>(R.id.member_profile_edit).setOnClickListener { showMemberProfileEditor(view, member) }
+        view.findViewById<TextView>(R.id.member_history_all).setOnClickListener { showMemberHistory() }
+        view.findViewById<TextView>(R.id.member_profile_change_password).setOnClickListener { showChangePasswordDialog() }
+        view.findViewById<TextView>(R.id.member_profile_logout).setOnClickListener { confirmMemberLogout() }
+    }
+
+    private fun bindMemberNavigation(screen: View, active: String) {
+        val routes = listOf(
+            Triple(R.id.member_nav_home, "home") { showMemberHome() },
+            Triple(R.id.member_nav_events, "events") { showMemberEvents() },
+            Triple(R.id.member_nav_scan, "scan") { showMemberScan() },
+            Triple(R.id.member_nav_notifications, "notifications") { showMemberNotifications() },
+            Triple(R.id.member_nav_profile, "profile") { showMemberProfile() }
+        )
+        routes.forEach { (id, tab, action) ->
+            screen.findViewById<View>(id)?.apply {
+                isClickable = true
+                setOnClickListener { action() }
+                setBackgroundResource(if (tab == active) R.drawable.nav_selected else android.R.color.transparent)
+            }
+        }
+    }
+
+    private fun showMemberHome() {
+        screenBack = { showTeams() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_home, container, false)
+        container.removeAllViews(); container.addView(view)
+        bindMemberNavigation(view, "home")
+        view.findViewById<View>(R.id.home_notifications).setOnClickListener { showMemberNotifications() }
+        view.findViewById<View>(R.id.home_attendance_shortcut).setOnClickListener { showMemberScan() }
+        view.findViewById<View>(R.id.home_events_shortcut).setOnClickListener { showMemberEvents() }
+        view.findViewById<View>(R.id.home_history_shortcut).setOnClickListener { showMemberProfile(); showMemberHistory() }
+        view.findViewById<View>(R.id.home_events_all).setOnClickListener { showMemberEvents() }
+        view.findViewById<View>(R.id.home_event_card).setOnClickListener { showMemberEventDetails(memberEvents.first()) }
+        view.findViewById<View>(R.id.home_news_all).setOnClickListener { showMemberNotifications() }
+        view.findViewById<View>(R.id.home_news_card).setOnClickListener { showMemberNotifications() }
+    }
+
+    private fun showMemberEvents() {
+        screenBack = { showMemberHome() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_events, container, false)
+        container.removeAllViews(); container.addView(view)
+        bindMemberNavigation(view, "events")
+        view.findViewById<TextView>(R.id.member_event_filter_upcoming).setOnClickListener { memberEventFilter = "Sắp diễn ra"; renderMemberEvents(view) }
+        view.findViewById<TextView>(R.id.member_event_filter_ongoing).setOnClickListener { memberEventFilter = "Đang diễn ra"; renderMemberEvents(view) }
+        view.findViewById<TextView>(R.id.member_event_filter_finished).setOnClickListener { memberEventFilter = "Đã kết thúc"; renderMemberEvents(view) }
+        view.findViewById<EditText>(R.id.member_event_search).apply {
+            setText(memberEventQuery)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { memberEventQuery = s?.toString().orEmpty(); renderMemberEvents(view) }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        renderMemberEvents(view)
+    }
+
+    private fun renderMemberEvents(screen: View) {
+        val filters = mapOf("Sắp diễn ra" to R.id.member_event_filter_upcoming, "Đang diễn ra" to R.id.member_event_filter_ongoing, "Đã kết thúc" to R.id.member_event_filter_finished)
+        filters.forEach { (label, id) ->
+            screen.findViewById<TextView>(id).apply {
+                setBackgroundColor(getColor(if (memberEventFilter == label) R.color.primary else R.color.white))
+                setTextColor(getColor(if (memberEventFilter == label) R.color.white else R.color.muted))
+            }
+        }
+        val visibleEvents = memberEvents.filter { it.status == memberEventFilter && it.name.contains(memberEventQuery, true) }
+        screen.findViewById<TextView>(R.id.member_event_month).text = "Tháng 11, 2026                                        ${visibleEvents.size} sự kiện"
+        val list = screen.findViewById<LinearLayout>(R.id.member_event_list)
+        list.removeAllViews()
+        if (visibleEvents.isEmpty()) {
+            list.addView(TextView(this).apply { text = "Không có sự kiện phù hợp"; setTextColor(getColor(R.color.muted)); textSize = 13f; setPadding(dp(8), dp(18), dp(8), dp(18)) })
+        }
+        visibleEvents.forEach { event ->
+            val card = TextView(this).apply {
+                text = "${event.date}    ${event.name}\n${event.timeAndPlace}\n${event.registration}    Xem chi tiết →"
+                setTextColor(getColor(R.color.ink)); textSize = 13f; setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = getDrawable(R.drawable.card_bg); isClickable = true
+            }
+            val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+            list.addView(card, params)
+            card.setOnClickListener { showMemberEventDetails(event) }
+        }
+    }
+
+    private fun showMemberEventDetails(event: MemberEvent) {
+        val message = "${event.status} · ${event.date}\n${event.timeAndPlace}\n${event.registration}"
+        val builder = AlertDialog.Builder(this).setTitle(event.name).setMessage(message).setNegativeButton("Đóng", null)
+        if (event.status == "Đang diễn ra") {
+            builder.setPositiveButton("Điểm danh") { _, _ -> showMemberScan() }
+        } else if (event.status == "Sắp diễn ra") {
+            builder.setPositiveButton("Đăng ký") { _, _ -> Toast.makeText(this, "Đã ghi nhận đăng ký mẫu", Toast.LENGTH_SHORT).show() }
+        }
+        builder.show()
+    }
+
+    private fun showMemberNotifications() {
+        screenBack = { showMemberHome() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_notifications, container, false)
+        container.removeAllViews(); container.addView(view)
+        bindMemberNavigation(view, "notifications")
+        view.findViewById<TextView>(R.id.member_notifications_all).setOnClickListener { showUnreadNotificationsOnly = false; renderMemberNotifications(view) }
+        view.findViewById<TextView>(R.id.member_notifications_unread).setOnClickListener { showUnreadNotificationsOnly = true; renderMemberNotifications(view) }
+        view.findViewById<TextView>(R.id.member_notifications_mark_all).setOnClickListener {
+            memberNotifications.forEach { it.unread = false }
+            renderMemberNotifications(view)
+            Toast.makeText(this, "Đã đánh dấu tất cả là đã đọc", Toast.LENGTH_SHORT).show()
+        }
+        renderMemberNotifications(view)
+    }
+
+    private fun renderMemberNotifications(screen: View) {
+        val unreadCount = memberNotifications.count { it.unread }
+        screen.findViewById<TextView>(R.id.member_notifications_unread).text = "Chưa đọc · $unreadCount"
+        screen.findViewById<TextView>(R.id.member_notifications_all).setBackgroundColor(getColor(if (!showUnreadNotificationsOnly) R.color.primary else R.color.chip_bg))
+        screen.findViewById<TextView>(R.id.member_notifications_all).setTextColor(getColor(if (!showUnreadNotificationsOnly) R.color.white else R.color.primary))
+        screen.findViewById<TextView>(R.id.member_notifications_unread).setBackgroundColor(getColor(if (showUnreadNotificationsOnly) R.color.primary else R.color.chip_bg))
+        screen.findViewById<TextView>(R.id.member_notifications_unread).setTextColor(getColor(if (showUnreadNotificationsOnly) R.color.white else R.color.primary))
+        val list = screen.findViewById<LinearLayout>(R.id.member_notifications_list)
+        list.removeAllViews()
+        memberNotifications.filter { !showUnreadNotificationsOnly || it.unread }.forEach { notification ->
+            val card = TextView(this).apply {
+                text = "•  ${notification.title}\n${notification.message}\n${notification.time}"
+                setTextColor(getColor(R.color.ink)); textSize = 13f; setPadding(dp(14), dp(14), dp(14), dp(14))
+                setBackgroundColor(getColor(if (notification.unread) R.color.chip_bg else R.color.white)); isClickable = true
+            }
+            val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+            list.addView(card, params)
+            card.setOnClickListener {
+                notification.unread = false
+                renderMemberNotifications(screen)
+                AlertDialog.Builder(this).setTitle(notification.title).setMessage(notification.message).setPositiveButton("Đóng", null).show()
+            }
+        }
+        if (list.childCount == 0) list.addView(TextView(this).apply { text = "Không còn thông báo chưa đọc"; setTextColor(getColor(R.color.muted)); setPadding(dp(8), dp(16), dp(8), dp(16)) })
+    }
+
+    private fun showMemberProfileEditor(screen: View, member: Member) {
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        val emailInput = EditText(this).apply { hint = "Email"; inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS; setText(member.email) }
+        val phoneInput = EditText(this).apply { hint = "Số điện thoại"; inputType = android.text.InputType.TYPE_CLASS_PHONE; setText(member.phone) }
+        form.addView(emailInput); form.addView(phoneInput)
+        AlertDialog.Builder(this).setTitle("Chỉnh sửa hồ sơ").setView(form).setNegativeButton("Hủy", null).setPositiveButton("Lưu") { _, _ ->
+            val email = emailInput.text.toString().trim()
+            val phone = phoneInput.text.toString().trim()
+            if (email.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() || phone.isBlank()) {
+                Toast.makeText(this, "Email hoặc số điện thoại chưa hợp lệ", Toast.LENGTH_SHORT).show()
+                return@setPositiveButton
+            }
+            member.email = email; member.phone = phone
+            screen.findViewById<TextView>(R.id.member_profile_email).text = member.email
+            screen.findViewById<TextView>(R.id.member_profile_edit).text = "${member.phone}  ·  Chỉnh sửa hồ sơ →"
+            Toast.makeText(this, "Đã lưu hồ sơ mẫu", Toast.LENGTH_SHORT).show()
+        }.show()
+    }
+
+    private fun showChangePasswordDialog() {
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), 0) }
+        val oldPassword = EditText(this).apply { hint = "Mật khẩu hiện tại"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val newPassword = EditText(this).apply { hint = "Mật khẩu mới (ít nhất 8 ký tự)"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        form.addView(oldPassword); form.addView(newPassword)
+        AlertDialog.Builder(this).setTitle("Đổi mật khẩu").setView(form).setNegativeButton("Hủy", null).setPositiveButton("Cập nhật", null).create().also { dialog ->
+            dialog.setOnShowListener {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    if (oldPassword.text.isNullOrBlank()) oldPassword.error = "Nhập mật khẩu hiện tại"
+                    else if (newPassword.text.length < 8) newPassword.error = "Mật khẩu mới cần ít nhất 8 ký tự"
+                    else { dialog.dismiss(); Toast.makeText(this, "Đã cập nhật mật khẩu mẫu", Toast.LENGTH_SHORT).show() }
+                }
+            }
+            dialog.show()
+        }
+    }
+
+    private fun confirmMemberLogout() {
+        AlertDialog.Builder(this).setTitle("Đăng xuất").setMessage("Bạn muốn kết thúc phiên thành viên trên thiết bị này?")
+            .setNegativeButton("Ở lại", null).setPositiveButton("Đăng xuất") { _, _ ->
+                Toast.makeText(this, "Đã đăng xuất khỏi phiên thành viên mẫu", Toast.LENGTH_SHORT).show()
+                showTeams()
+            }.show()
+    }
+
+    private fun showMemberScan() {
+        cameraProvider?.unbindAll()
+        camera = null
+        scanInProgress = false
+        screenBack = { showMemberProfile() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_attendance_scan, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.member_scan_back).setOnClickListener { showMemberProfile() }
+        view.findViewById<TextView>(R.id.member_scan_flash).setOnClickListener {
+            flashEnabled = !flashEnabled
+            view.findViewById<TextView>(R.id.member_scan_flash).text = if (flashEnabled) "ϟ   Tắt đèn flash" else "ϟ   Bật đèn flash"
+            camera?.cameraControl?.enableTorch(flashEnabled)
+        }
+        val frame = view.findViewById<FrameLayout>(R.id.member_scan_frame)
+        frame.setOnClickListener {
+            if (camera == null && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) bindCamera(frame)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) bindCamera(frame)
+        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    private fun showCameraPermissionMessage(frame: FrameLayout) {
+        Toast.makeText(this, "Cần quyền camera để quét QR. Chạm vào khung để thử lại.", Toast.LENGTH_LONG).show()
+        frame.setOnClickListener { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) }
+    }
+
+    private fun bindCamera(frame: FrameLayout) {
+        for (index in frame.childCount - 1 downTo 0) if (frame.getChildAt(index) is PreviewView) frame.removeViewAt(index)
+        val previewView = PreviewView(this).apply {
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+        }
+        frame.addView(previewView, 0, FrameLayout.LayoutParams(-1, -1))
+        cameraExecutor?.shutdown()
+        cameraExecutor = Executors.newSingleThreadExecutor()
+        val providerFuture = ProcessCameraProvider.getInstance(this)
+        providerFuture.addListener({
+            try {
+                val provider = providerFuture.get()
+                cameraProvider = provider
+                val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
+                val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                analysis.setAnalyzer(cameraExecutor!!) { imageProxy -> analyzeQr(imageProxy) }
+                provider.unbindAll()
+                camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                camera?.cameraControl?.enableTorch(flashEnabled)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Không thể mở camera trên thiết bị này", Toast.LENGTH_LONG).show()
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun analyzeQr(imageProxy: androidx.camera.core.ImageProxy) {
+        val mediaImage = imageProxy.image
+        if (mediaImage == null || scanInProgress) { imageProxy.close(); return }
+        val input = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+        qrScanner.process(input)
+            .addOnSuccessListener { barcodes ->
+                val token = barcodes.firstOrNull { it.format == Barcode.FORMAT_QR_CODE }?.rawValue
+                if (!token.isNullOrBlank() && !scanInProgress) {
+                    scanInProgress = true
+                    cameraProvider?.unbindAll()
+                    submitAttendance(token)
+                }
+            }
+            .addOnFailureListener { }
+            .addOnCompleteListener { imageProxy.close() }
+    }
+
+    private fun submitAttendance(token: String) {
+        apiRequest("POST", "/attendance", JSONObject().put("token", token)) { status, body ->
+            if (status in 200..299) {
+                val data = body.optJSONObject("data")
+                attendanceTitle = data?.optString("event_title").orEmpty()
+                attendanceCheckedAt = data?.optString("checked_in_at").orEmpty()
+                val userId = data?.optInt("user_id") ?: 0
+                attendanceMemberName = data?.optString("full_name")?.takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: if (userId > 0) "Thành viên #$userId" else "Thành viên"
+                attendanceMemberId = data?.optString("student_id")?.takeIf { !it.isNullOrBlank() && it != "null" }
+                    ?: if (userId > 0) userId.toString() else "Chưa có dữ liệu"
+                showMemberAttendanceSuccess()
+            } else {
+                Toast.makeText(this, apiError(body, status), Toast.LENGTH_LONG).show()
+                scanInProgress = false
+                val frame = container.findViewById<FrameLayout>(R.id.member_scan_frame)
+                if (frame != null) frame.setOnClickListener { bindCamera(frame) }
+            }
+        }
+    }
+
+    private fun apiRequest(method: String, path: String, payload: JSONObject = JSONObject(), done: (Int, JSONObject) -> Unit) {
+        Thread {
+            var status = 0
+            var result = JSONObject()
+            try {
+                val connection = (URL(BuildConfig.API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
+                    requestMethod = method
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Content-Type", "application/json")
+                    val token = appContainer.session.token.value
+                    if (!token.isNullOrBlank()) setRequestProperty("Authorization", "Bearer $token")
+                }
+                if (method != "GET") {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                }
+                status = connection.responseCode
+                val stream = if (status >= 400) connection.errorStream else connection.inputStream
+                if (stream != null) result = JSONObject(stream.bufferedReader().use { it.readText() })
+                connection.disconnect()
+            } catch (error: Exception) {
+                result = JSONObject().put("message", error.message ?: "Không kết nối được máy chủ")
+            }
+            runOnUiThread { done(status, result) }
+        }.start()
+    }
+
+    private fun apiError(body: JSONObject, status: Int): String =
+        body.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+            ?: body.optString("message").takeIf { it.isNotBlank() }
+            ?: if (status == 0) "Không kết nối được API. Kiểm tra địa chỉ máy chủ." else "API trả lỗi HTTP $status"
+
+    private fun showMemberAttendanceSuccess() {
+        screenBack = { showMemberScan() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_attendance_success, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.attendance_success_event).text = attendanceTitle.ifBlank { "Sự kiện" }
+        view.findViewById<TextView>(R.id.attendance_success_details).text = "Thành viên: $attendanceMemberName\n\nID: $attendanceMemberId\n\nThời gian: $attendanceCheckedAt\n\nTrạng thái: Đã điểm danh"
+        view.findViewById<TextView>(R.id.member_attendance_success_back).setOnClickListener { showMemberScan() }
+        view.findViewById<TextView>(R.id.member_attendance_home).setOnClickListener { showMemberHome() }
+        view.findViewById<TextView>(R.id.member_attendance_history).setOnClickListener { showMemberHistory() }
+    }
+
+    override fun onDestroy() {
+        cameraProvider?.unbindAll()
+        cameraExecutor?.shutdown()
+        qrScanner.close()
+        qrCountdown?.cancel()
+        super.onDestroy()
+    }
+
+    private fun showMemberHistory() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Lịch sử tham gia")
+            .setMessage("Đang tải lịch sử...")
+            .setPositiveButton("Đóng", null)
+            .create()
+        dialog.show()
+        apiRequest("GET", "/me/history?page=1&limit=100") { status, body ->
+            if (!dialog.isShowing) return@apiRequest
+            if (status !in 200..299) {
+                dialog.setMessage(apiError(body, status))
+                return@apiRequest
+            }
+            try {
+                val rows = body.getJSONArray("data")
+                val history = (0 until rows.length()).map { index ->
+                    val row = rows.getJSONObject(index)
+                    val eventDate = row.optString("start_time").take(10)
+                    val attended = row.optBoolean("attended")
+                    "${row.optString("title")} · $eventDate · ${if (attended) "Đã có mặt" else "Đã đăng ký, chưa có mặt"}"
+                }
+                dialog.setMessage(history.ifEmpty { listOf("Chưa có lịch sử đăng ký sự kiện.") }.joinToString("\n\n"))
+            } catch (_: Exception) {
+                dialog.setMessage("Phản hồi lịch sử từ API không hợp lệ")
+            }
+        }
+    }
+
+    private fun showAttendanceStatistics() {
+        qrCountdown?.cancel()
+        screenBack = { showTeams() }
+        bottomNav.visibility = View.VISIBLE
+        updateBottomNav(R.id.nav_overview)
+        val view = layoutInflater.inflate(R.layout.qt_screen_attendance_statistics, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.statistics_back).setOnClickListener { showTeams() }
+        view.findViewById<TextView>(R.id.statistics_period_filter).setOnClickListener {
+            val options = listOf("Tháng 11, 2026", "Tháng 10, 2026", "Tháng 9, 2026", "Toàn thời gian")
+            AlertDialog.Builder(this).setTitle("Lọc thống kê").setItems(options.toTypedArray()) { _, index ->
+                val range = when (index) {
+                    0 -> "2026-11-01" to "2026-11-30"
+                    1 -> "2026-10-01" to "2026-10-31"
+                    2 -> "2026-09-01" to "2026-09-30"
+                    else -> null
+                }
+                statisticsFrom = range?.first
+                statisticsTo = range?.second
+                view.findViewById<TextView>(R.id.statistics_period_filter).text = options[index]
+                loadAttendanceStatistics(view)
+            }.show()
+        }
+        loadAttendanceStatistics(view)
+    }
+
+    private fun loadAttendanceStatistics(screen: View) {
+        val rangeQuery = if (statisticsFrom != null && statisticsTo != null) "from=$statisticsFrom&to=$statisticsTo&" else ""
+        val eventRows = screen.findViewById<LinearLayout>(R.id.statistics_event_rows)
+        val memberRows = screen.findViewById<LinearLayout>(R.id.statistics_member_list)
+        eventRows.removeAllViews()
+        memberRows.removeAllViews()
+        screen.findViewById<TextView>(R.id.statistics_events_count).text = "…\nĐang tải"
+        screen.findViewById<TextView>(R.id.statistics_present_count).text = "…\nĐang tải"
+        screen.findViewById<TextView>(R.id.statistics_attendance_rate).text = "…\nĐang tải"
+        apiRequest("GET", "/stats/events?${rangeQuery}page=1&limit=100") { status, body ->
+            if (status !in 200..299) {
+                eventRows.addView(TextView(this).apply { text = apiError(body, status); setPadding(dp(8), dp(12), dp(8), dp(12)) })
+                return@apiRequest
+            }
+            try {
+                val rows = body.getJSONArray("data")
+                var registered = 0
+                var attended = 0
+                val chartLines = mutableListOf<String>()
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val title = row.optString("title")
+                    val count = row.optInt("registered")
+                    val present = row.optInt("attended")
+                    registered += count
+                    attended += present
+                    val rate = if (count > 0) present * 100 / count else 0
+                    chartLines.add("$title · $rate%")
+                    eventRows.addView(TextView(this).apply {
+                        text = "$title · $rate%\n$present/$count có mặt / đăng ký"
+                        textSize = 13f
+                        setTextColor(getColor(R.color.ink))
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                    })
+                }
+                screen.findViewById<TextView>(R.id.statistics_events_count).text = rows.length().toString() + "\nĐã tổ chức"
+                screen.findViewById<TextView>(R.id.statistics_present_count).text = "$attended\nLượt có mặt"
+                val overallRate = if (registered > 0) attended * 100 / registered else 0
+                screen.findViewById<TextView>(R.id.statistics_attendance_rate).text = "$overallRate%\nTỷ lệ tham gia"
+                screen.findViewById<TextView>(R.id.statistics_chart).text =
+                    chartLines.take(4).ifEmpty { listOf("Chưa có dữ liệu trong khoảng thời gian này") }.joinToString("\n")
+            } catch (_: Exception) {
+                eventRows.addView(TextView(this).apply { text = "Dữ liệu thống kê sự kiện không hợp lệ"; setPadding(dp(8), dp(12), dp(8), dp(12)) })
+            }
+        }
+        apiRequest("GET", "/stats/members?${rangeQuery}page=1&limit=100") { status, body ->
+            if (status !in 200..299) {
+                memberRows.addView(TextView(this).apply { text = apiError(body, status); setPadding(dp(8), dp(12), dp(8), dp(12)) })
+                return@apiRequest
+            }
+            try {
+                val rows = body.getJSONArray("data")
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val name = row.optString("full_name")
+                    val registered = row.optInt("registered")
+                    val attended = row.optInt("attended")
+                    val rate = row.optDouble("attendance_rate", 0.0) * 100
+                    memberRows.addView(TextView(this).apply {
+                        text = name + " · " + String.format("%.0f", rate) + "%\n" + attended + "/" + registered + " sự kiện có mặt"
+                        textSize = 13f
+                        setTextColor(getColor(R.color.ink))
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                    })
+                }
+                if (rows.length() == 0) memberRows.addView(TextView(this).apply { text = "Chưa có dữ liệu thành viên"; setPadding(dp(8), dp(12), dp(8), dp(12)) })
+            } catch (_: Exception) {
+                memberRows.addView(TextView(this).apply { text = "Dữ liệu thống kê thành viên không hợp lệ"; setPadding(dp(8), dp(12), dp(8), dp(12)) })
+            }
+        }
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
     private fun updateBottomNav(activeId: Int) {
         val navItems = listOf(
             Triple(R.id.nav_overview, R.id.icon_overview, R.id.label_overview),
@@ -274,6 +1053,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAdminAccount() {
+        screenBack = null
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_profile)
         val view = layoutInflater.inflate(R.layout.qt_screen_admin_account, container, false)
@@ -305,6 +1085,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 .show()
         }
+        view.findViewById<Button>(R.id.open_leave_club_approval).setOnClickListener { showLeaveClubApproval() }
     }
 
     private fun showLockedAccount() {
@@ -328,6 +1109,47 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer_confirmation, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.transfer_confirmation_back).setOnClickListener { showChairTransfer() }
+        view.findViewById<TextView>(R.id.transfer_back_to_selection).setOnClickListener { showChairTransfer() }
+        view.findViewById<Button>(R.id.confirm_chair_transfer).setOnClickListener {
+            val password = view.findViewById<EditText>(R.id.transfer_current_password)
+            if (password.text.isNullOrBlank()) {
+                password.error = "Nhập mật khẩu hiện tại để xác nhận"
+                password.requestFocus()
+            } else {
+                showTransferSuccess()
+            }
+        }
+    }
+
+    private fun showTransferSuccess() {
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer_success, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.transfer_success_continue).setOnClickListener {
+            Toast.makeText(this, "Đã chuyển sang phiên Ban điều hành mẫu", Toast.LENGTH_SHORT).show()
+            showAdminAccount()
+        }
+    }
+
+    private fun showLeaveClubApproval() {
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_leave_club_approval, container, false)
+        container.removeAllViews(); container.addView(view)
+        val member = members.first { it.studentId == "2403700010" }
+        view.findViewById<TextView>(R.id.leave_approval_back).setOnClickListener { showAdminAccount() }
+        view.findViewById<TextView>(R.id.cancel_leave_club_approval).setOnClickListener { showAdminAccount() }
+        view.findViewById<TextView>(R.id.approve_leave_club).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Xác nhận duyệt đơn")
+                .setMessage("Duyệt đơn rời CLB của ${member.name}? Trạng thái tài khoản sẽ chuyển sang Đã rời.")
+                .setNegativeButton("Kiểm tra lại", null)
+                .setPositiveButton("Duyệt đơn") { _, _ ->
+                    member.status = "left"
+                    Toast.makeText(this, "Đã duyệt đơn xin rời CLB", Toast.LENGTH_SHORT).show()
+                    showAdminAccount()
+                }
+                .show()
+        }
     }
 
     private fun showRolePermission(member: Member) {
@@ -441,7 +1263,10 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
         if (bottomNav.visibility == View.GONE) {
-            if (selectedMember != null && editing) showDetail(selectedMember!!) else showList()
+            val back = screenBack
+            if (back != null) back()
+            else if (selectedMember != null && editing) showDetail(selectedMember!!) else showList()
         } else super.onBackPressed()
     }
+
 }
