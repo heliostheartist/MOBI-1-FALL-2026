@@ -16,6 +16,7 @@ import com.example.clb.EventDetailActivity
 import com.example.clb.NotificationViewModel
 import com.example.clb.EXTRA_EVENT_ID
 import android.content.Intent
+import com.example.blow_nexus.NexusApp
 import com.example.blow_nexus.R
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -82,8 +83,13 @@ class NotificationsFragment : Fragment(R.layout.tv_screen_notifications) {
         view.findViewById<TextView>(R.id.mark_all_read).setOnClickListener {
             model.markAllRead(); eventModel.markAllRead(); render(); renderEventCards()
         }
-        view.findViewById<TextView>(R.id.open_admin_notice_history).setOnClickListener {
-            findNavController().navigate(R.id.action_notificationsFragment_to_notificationHistoryFragment)
+        val isAdmin = (requireActivity().application as NexusApp).container.session.isAdmin
+        val adminNoticeBtn = view.findViewById<TextView>(R.id.open_admin_notice_history)
+        adminNoticeBtn.visibility = if (isAdmin) View.VISIBLE else View.GONE
+        adminNoticeBtn.setOnClickListener {
+            if (isAdmin) {
+                findNavController().navigate(R.id.action_notificationsFragment_to_notificationHistoryFragment)
+            }
         }
         render()
         renderEventCards()
