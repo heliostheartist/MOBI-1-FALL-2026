@@ -20,8 +20,8 @@
             <TextView android:id="@+id/label_events" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Sự kiện" android:textColor="@color/muted" android:textSize="10sp" />
         </LinearLayout>
         <LinearLayout android:id="@+id/nav_notifications" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp">
-            <ImageView android:id="@+id/icon_notifications" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_admin_teams" android:tint="@color/muted" android:contentDescription="Thành viên" />
-            <TextView android:id="@+id/label_notifications" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Thành viên" android:textColor="@color/muted" android:textSize="10sp" />
+            <ImageView android:id="@+id/icon_notifications" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_admin_notifications" android:tint="@color/muted" android:contentDescription="Thông báo" />
+            <TextView android:id="@+id/label_notifications" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center" android:text="Thông báo" android:textColor="@color/muted" android:textSize="10sp" />
         </LinearLayout>
         <LinearLayout android:id="@+id/nav_profile" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="3dp">
             <ImageView android:id="@+id/icon_profile" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_admin_profile" android:tint="@color/muted" android:contentDescription="Cá nhân" />

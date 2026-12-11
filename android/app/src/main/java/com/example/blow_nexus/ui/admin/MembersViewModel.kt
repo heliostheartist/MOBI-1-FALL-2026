@@ -216,5 +216,23 @@ class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
             }
         }
     }
+
+    fun updateMemberStatus(id: Int, status: String) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.updateMemberStatus(id, status)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false, selectedDetail = res.value) }
+                    loadMembers()
+                    _events.tryEmit(MembersEvent.MemberSaved(res.value, isEdit = true))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
 }
 

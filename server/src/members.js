@@ -168,6 +168,7 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
     const phone = phoneRaw.length > 0 ? phoneRaw : null;
     const password = String(body.password ?? '');
     const role = body.role === undefined || body.role === null || body.role === '' ? 'member' : String(body.role);
+    const status = body.status === undefined || body.status === null || body.status === '' ? 'active' : String(body.status);
     const deptIdsRaw = Array.isArray(body.department_ids) ? body.department_ids : [];
 
     if (!fullName || fullName.length > 120) return badRequest(res, 'Họ tên không hợp lệ', { full_name: 'Bắt buộc (tối đa 120 ký tự)' });
@@ -176,6 +177,7 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
     if (phone && !PHONE_RE.test(phone)) return badRequest(res, 'Số điện thoại không hợp lệ', { phone: 'Bắt đầu bằng 0 hoặc +84' });
     if (password.length < 8 || password.length > 72) return badRequest(res, 'Mật khẩu phải từ 8 đến 72 ký tự', { password: 'Tối thiểu 8 ký tự' });
     if (!ROLES.has(role)) return badRequest(res, 'Vai trò không hợp lệ', { role: 'Giá trị không được hỗ trợ' });
+    if (!STATUSES.has(status)) return badRequest(res, 'Trạng thái không hợp lệ', { status: 'Giá trị không được hỗ trợ' });
 
     const deptIds = [...new Set(deptIdsRaw.map((v) => parsePositiveInt(v, null)).filter(Boolean))];
     if (deptIds.length !== deptIdsRaw.length && deptIdsRaw.some((v) => !parsePositiveInt(v, null))) {
@@ -199,9 +201,9 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
 
       const inserted = await client.query(
         `INSERT INTO users (mssv, full_name, email, password_hash, phone, role, status)
-         VALUES ($1, $2, $3, $4, $5, $6, 'active')
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING id`,
-        [studentId, fullName, email, passwordHash, phone, DB_ROLES[role]]
+        [studentId, fullName, email, passwordHash, phone, DB_ROLES[role], status]
       );
       const userId = inserted.rows[0].id;
 
@@ -301,6 +303,46 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
       updates.push('updated_at = now()');
       const idParam = add(id);
       await client.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ${idParam}`, values);
+      const detail = await fetchMemberDetail(client, id);
+      await client.query('COMMIT');
+      return res.json({ data: detail });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }));
+
+  router.patch('/:id/status', auth, admin, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id, null);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+
+    const status = String(req.body?.status ?? '');
+    if (!STATUSES.has(status)) {
+      return badRequest(res, 'Trạng thái không hợp lệ', { status: 'Chỉ chấp nhận active, pending, left hoặc locked' });
+    }
+    if (String(id) === String(req.user?.id) && status !== 'active') {
+      return badRequest(res, 'Không thể tự vô hiệu hóa tài khoản đang đăng nhập');
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT id FROM users WHERE id = $1', [id]);
+      if (!existing.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy thành viên' } });
+      }
+      const invalidateToken = status === 'left' || status === 'locked';
+      await client.query(
+        `UPDATE users
+         SET status = $1,
+             token_version = token_version + $2,
+             updated_at = now()
+         WHERE id = $3`,
+        [status, invalidateToken ? 1 : 0, id]
+      );
       const detail = await fetchMemberDetail(client, id);
       await client.query('COMMIT');
       return res.json({ data: detail });

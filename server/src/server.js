@@ -5,7 +5,7 @@ import pg from 'pg';
 import nodemailer from 'nodemailer';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createAuthMiddleware, createAuthRouter, requireRole } from './auth.js';
+import { createAuthMiddleware, createAuthRouter, requireActiveMember, requireRole } from './auth.js';
 import { createMembersRouter } from './members.js';
 import { createAttendanceRouter } from './attendance.js';
 
@@ -46,7 +46,7 @@ app.get('/', (req, res) => res.type('html').send(`<!doctype html>
 app.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
 const authenticate = createAuthMiddleware({ pool, jwtSecret });
 app.use('/api/v1', createAuthRouter({ pool, jwtSecret, mailer, uploadDir, publicUrl: process.env.PUBLIC_URL }));
-app.get('/api/v1/departments', authenticate, async (req, res, next) => {
+app.get('/api/v1/departments', authenticate, requireActiveMember, async (req, res, next) => {
   try {
     const result = await pool.query(
       `SELECT d.id, d.name, d.description,
@@ -66,6 +66,8 @@ app.use('/api/v1/members', createMembersRouter({
   authenticate,
   requireAdmin: requireRole('owner', 'exec')
 }));
+// Chặn thành viên chưa duyệt (pending) hoặc đã vô hiệu hóa gọi nhóm API sự kiện, điểm danh, thông báo, thống kê.
+app.use(['/api/v1/events', '/api/v1/attendance', '/api/v1/notifications', '/api/v1/stats'], authenticate, requireActiveMember);
 app.use('/api/v1', createAttendanceRouter({ pool, authenticate }));
 app.use((error, req, res, next) => {
   console.error(error);
