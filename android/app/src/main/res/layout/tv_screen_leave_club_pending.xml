@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/screen_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="18dp" android:paddingBottom="28dp">
+        <TextView android:id="@+id/leave_status_back" android:layout_width="match_parent" android:layout_height="42dp" android:gravity="center_vertical" android:text="‹   Trạng thái đơn" android:textColor="@color/ink" android:textSize="20sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:text="UC12 · Đơn xin rời CLB" android:textColor="@color/muted" android:textSize="11sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:background="@drawable/bg_info_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ĐÃ GỬI ĐƠN" android:textColor="@color/primary" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/leave_status_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Đơn đang chờ duyệt" android:textColor="@color/ink" android:textSize="21sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:text="Ban chủ nhiệm sẽ xem xét lý do và thông báo kết quả đến bạn." android:textColor="@color/muted" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/card_bg" android:orientation="vertical" android:padding="14dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Trần Huỳnh Long" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="2403700010 · Ban Truyền thông" android:textColor="@color/muted" android:textSize="10sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="11dp" android:text="Lý do xin rời CLB" android:textColor="@color/ink" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/leave_status_reason" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Lịch học thay đổi nên tôi không thể sắp xếp thời gian tham gia các hoạt động của CLB. Tôi xin rời CLB và sẽ hoàn tất bàn giao các công việc đang phụ trách." android:textColor="@color/muted" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/card_bg" android:orientation="vertical" android:padding="14dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="1. Đã gửi đơn" android:textColor="@color/primary" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/leave_status_step" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:text="2. Ban chủ nhiệm xem xét · Đang chờ" android:textColor="#A86100" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:text="3. Nhận kết quả xử lý" android:textColor="@color/muted" android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/bg_info_card" android:orientation="vertical" android:padding="14dp">
+            <TextView android:id="@+id/leave_status_account" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tài khoản vẫn đang hoạt động" android:textColor="@color/primary" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Không gửi thêm đơn trong khi đơn hiện tại chưa được xử lý." android:textColor="@color/muted" android:textSize="10sp" />
+        </LinearLayout>
+        <Button android:id="@+id/leave_status_profile" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:backgroundTint="@color/primary" android:text="Về hồ sơ cá nhân" android:textAllCaps="false" android:textColor="@color/white" />
+    </LinearLayout>
+</ScrollView>

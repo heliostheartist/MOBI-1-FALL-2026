@@ -46,31 +46,11 @@ class EventListViewModel : ViewModel() {
         job?.cancel()
         job = viewModelScope.launch {
             if (delayMs > 0) delay(delayMs)
-            if (!Session.isLoggedIn && !loginAs(ApiConfig.MEMBER_USER_ID)) return@launch
+            if (!Session.isLoggedIn) {
+                _state.update { it.copy(loading = false, error = "Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.") }
+                return@launch
+            }
             fetch()
-        }
-    }
-
-    /** Chỉ để demo: đổi giữa tài khoản BĐH và thành viên mẫu rồi tải lại. Khi có đăng nhập thật thì bỏ. */
-    fun switchRole() {
-        val target = if (Session.isAdmin) ApiConfig.MEMBER_USER_ID else ApiConfig.ADMIN_USER_ID
-        job?.cancel()
-        job = viewModelScope.launch {
-            if (loginAs(target)) fetch()
-        }
-    }
-
-    private suspend fun loginAs(userId: Int): Boolean {
-        _state.update { it.copy(loading = true, error = null) }
-        return when (val r = EventRepository.devLogin(userId)) {
-            is ApiResult.Success -> {
-                Session.set(r.data.token, r.data.user.id, r.data.user.role)
-                true
-            }
-            is ApiResult.Failure -> {
-                _state.update { it.copy(loading = false, error = r.message) }
-                false
-            }
         }
     }
 
@@ -80,7 +60,6 @@ class EventListViewModel : ViewModel() {
         when (val r = EventRepository.events(s.filter, s.query)) {
             is ApiResult.Success -> _state.update { it.copy(loading = false, events = r.data) }
             is ApiResult.Failure -> {
-                if (r.httpStatus == 401) Session.clear()      // token hết hạn: lần tải sau sẽ đăng nhập lại
                 _state.update { it.copy(loading = false, error = r.message, events = emptyList()) }
             }
         }

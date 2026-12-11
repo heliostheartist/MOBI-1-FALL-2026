@@ -41,8 +41,8 @@ class MembersRepository(
     suspend fun updateMember(id: Int, request: UpdateMemberRequest): ApiResult<MemberDetailDto> =
         caller.call { api.updateMember(id, request).data }
 
-    suspend fun updateMemberStatus(id: Int, status: String): ApiResult<MemberDetailDto> =
-        caller.call { api.updateMemberStatus(id, UpdateMemberStatusRequest(status)).data }
+    suspend fun updateMemberStatus(id: Int, status: String, reason: String? = null): ApiResult<MemberDetailDto> =
+        caller.call { api.updateMemberStatus(id, UpdateMemberStatusRequest(status, reason)).data }
 
     suspend fun listDepartments(): ApiResult<List<DepartmentSummaryDto>> =
         caller.call { api.listDepartments().data }

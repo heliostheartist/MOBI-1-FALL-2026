@@ -27,11 +27,14 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.blow_nexus.core.di.appContainer
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
+import com.example.blow_nexus.core.network.dto.LeaveRequestDto
+import com.example.blow_nexus.core.network.ApiResult
 import com.example.blow_nexus.core.ui.launchWhenStarted
 import com.example.blow_nexus.core.ui.toMessage
 import com.example.blow_nexus.ui.admin.MembersEvent
 import com.example.blow_nexus.ui.admin.MembersUiState
 import com.example.blow_nexus.ui.admin.MembersViewModel
+import com.example.blow_nexus.ui.events.EventsFragment
 import com.example.blow_nexus.ui.notifications.ClubAnnouncement
 import com.example.blow_nexus.ui.notifications.NotificationsViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -97,9 +100,11 @@ class MainActivity : AppCompatActivity() {
     private var teamsView: View? = null
     private var teamDetailView: View? = null
     private var editingMemberId: Int? = null
+    private var selectedLeaveRequest: LeaveRequestDto? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.example.clb.Session.bind(appContainer.session)
 
         // Chặn thành viên thường hoặc tài khoản chưa duyệt (pending) truy cập giao diện quản trị.
         if (!appContainer.session.isLoggedIn || !appContainer.session.isAdmin) {
@@ -115,7 +120,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.nav_teams).setOnClickListener { showTeams() }
         findViewById<View>(R.id.nav_profile).setOnClickListener { showAdminAccount() }
         findViewById<View>(R.id.nav_overview).setOnClickListener { showAttendanceStatistics() }
-        findViewById<View>(R.id.nav_events).setOnClickListener { showAttendanceEventDetail() }
+        findViewById<View>(R.id.nav_events).setOnClickListener { showManagedEvents() }
         findViewById<View>(R.id.nav_notifications).setOnClickListener { showAdminNotifications() }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -176,7 +181,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun removeManagedEvents() {
+        supportFragmentManager.findFragmentByTag(MANAGED_EVENTS_TAG)?.let { fragment ->
+            supportFragmentManager.beginTransaction().remove(fragment).commitNow()
+        }
+    }
+
+    /** Dùng chung danh sách/API sự kiện, trong khi thanh tab Ban chủ nhiệm vẫn được giữ lại. */
+    private fun showManagedEvents() {
+        qrCountdown?.cancel()
+        screenBack = { showTeams() }
+        activeScreen = "events_manage"
+        bottomNav.visibility = View.VISIBLE
+        updateBottomNav(R.id.nav_events)
+        if (supportFragmentManager.findFragmentByTag(MANAGED_EVENTS_TAG) != null) return
+        container.removeAllViews()
+        supportFragmentManager.beginTransaction()
+            .replace(container.id, EventsFragment(), MANAGED_EVENTS_TAG)
+            .commitNow()
+    }
+
     private fun showTeams() {
+        removeManagedEvents()
         screenBack = null
         activeScreen = "teams"
         memberListView = null; memberDetailView = null; memberFormView = null
@@ -463,6 +489,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAdminNotifications() {
+        removeManagedEvents()
         activeScreen = "notifications"
         teamsView = null; teamDetailView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.VISIBLE
@@ -563,6 +590,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAdminAccount() {
+        removeManagedEvents()
         screenBack = null
         activeScreen = "admin_account"
         teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
@@ -583,6 +611,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         view.findViewById<Button>(R.id.open_locked_account).setOnClickListener { showLockedAccount() }
+        view.findViewById<Button>(R.id.open_leave_request).setOnClickListener { showLeaveClubAdmin() }
         view.findViewById<Button>(R.id.open_chair_transfer).setOnClickListener { showChairTransfer() }
         view.findViewById<Button>(R.id.btn_admin_logout).setOnClickListener {
             MaterialAlertDialogBuilder(this)
@@ -599,13 +628,165 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showLockedAccount() {
+    private fun showLockedAccount(member: MemberDetailDto? = null, fromLeaveFlow: Boolean = false) {
         activeScreen = "locked_account"
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_locked_account, container, false)
         container.removeAllViews(); container.addView(view)
-        view.findViewById<TextView>(R.id.locked_account_back).setOnClickListener { showAdminAccount() }
+        val returnTo = { if (fromLeaveFlow) showLeaveClubAdmin() else showAdminAccount() }
+        view.findViewById<TextView>(R.id.locked_account_back).setOnClickListener { returnTo() }
         view.findViewById<Button>(R.id.locked_account_home).setOnClickListener { showAdminAccount() }
+        member?.let {
+            view.findViewById<TextView>(R.id.locked_member_meta).text = "${it.fullName} · ${it.studentId.orEmpty()}"
+            view.findViewById<TextView>(R.id.locked_reason).text = it.statusReason?.takeIf(String::isNotBlank)
+                ?: "Tài khoản bị khóa bởi Ban chủ nhiệm."
+        }
+    }
+
+    /** QT-21: xác nhận khóa độc lập với quyết định duyệt đơn rời CLB. */
+    private fun showLockAccountConfirm() {
+        activeScreen = "lock_account_confirmation"
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_fragment_lock_account, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.tvTitle).text = "Khóa tài khoản"
+        view.findViewById<TextView>(R.id.tvSubtitle).text = "UC13 · Xác nhận thao tác"
+        view.findViewById<View>(R.id.btnBack).setOnClickListener { showLeaveClubAdmin() }
+        selectedLeaveRequest?.let {
+            view.findViewById<TextView>(R.id.tvMemberName).text = it.fullName.orEmpty()
+            view.findViewById<TextView>(R.id.tvMemberMeta).text =
+                "${it.studentId.orEmpty()} · ${it.departmentNames.orEmpty()}"
+        }
+        view.findViewById<View>(R.id.btnCancel).setOnClickListener { showLeaveClubAdmin() }
+        view.findViewById<View>(R.id.btnConfirm).setOnClickListener { confirm ->
+            val reason = view.findViewById<EditText>(R.id.etReason).text.toString().trim()
+            val error = view.findViewById<TextView>(R.id.tvReasonError)
+            val request = selectedLeaveRequest
+            if (reason.length < 5) {
+                error.text = "Nhập lý do khóa (ít nhất 5 ký tự)"
+                error.visibility = View.VISIBLE
+            } else if (request == null) {
+                error.text = "Không tìm thấy thành viên cần khóa"
+                error.visibility = View.VISIBLE
+            } else {
+                confirm.isEnabled = false
+                lifecycleScope.launch {
+                    when (val result = appContainer.membersRepository.updateMemberStatus(
+                        request.userId.toInt(), "locked", reason
+                    )) {
+                        is ApiResult.Success -> {
+                            showLockedAccount(result.value, fromLeaveFlow = true)
+                            Toast.makeText(this@MainActivity, "Đã khóa đăng nhập · đơn xin rời vẫn được giữ", Toast.LENGTH_LONG).show()
+                        }
+                        is ApiResult.Failure -> {
+                            confirm.isEnabled = true
+                            error.text = result.error.toMessage(this@MainActivity)
+                            error.visibility = View.VISIBLE
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** QT-19: dữ liệu mẫu cho yêu cầu rời CLB và thao tác khóa tài khoản. */
+    private fun showLeaveClubAdmin() {
+        activeScreen = "leave_club_admin"
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_leave_club_admin, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.leave_admin_back).setOnClickListener { showAdminAccount() }
+        view.findViewById<Button>(R.id.leave_admin_approve).setOnClickListener {
+            selectedLeaveRequest?.let { showLeaveApproval(it) }
+        }
+        view.findViewById<Button>(R.id.leave_admin_lock).setOnClickListener {
+            if (selectedLeaveRequest != null) showLockAccountConfirm()
+        }
+        val memberCard = view.findViewById<View>(R.id.leave_admin_member_card)
+        val requestCard = view.findViewById<View>(R.id.leave_admin_request_card)
+        val approve = view.findViewById<Button>(R.id.leave_admin_approve)
+        val warning = view.findViewById<View>(R.id.leave_admin_warning)
+        val lock = view.findViewById<Button>(R.id.leave_admin_lock)
+        val empty = view.findViewById<TextView>(R.id.leave_admin_empty)
+        listOf(memberCard, requestCard, warning).forEach { it.visibility = View.GONE }
+        approve.visibility = View.GONE
+        lock.visibility = View.GONE
+        empty.text = "Đang tải đơn xin rời CLB..."
+        empty.visibility = View.VISIBLE
+        lifecycleScope.launch {
+            when (val result = appContainer.leaveRequestsRepository.pending()) {
+                is ApiResult.Success -> {
+                    selectedLeaveRequest = result.value.firstOrNull()
+                    val request = selectedLeaveRequest
+                    if (request == null) {
+                        empty.text = "Chưa có đơn xin rời CLB đang chờ duyệt."
+                    } else {
+                        empty.visibility = View.GONE
+                        memberCard.visibility = View.VISIBLE
+                        requestCard.visibility = View.VISIBLE
+                        warning.visibility = View.VISIBLE
+                        approve.visibility = View.VISIBLE
+                        lock.visibility = View.VISIBLE
+                        view.findViewById<TextView>(R.id.leave_admin_member_name).text = request.fullName.orEmpty()
+                        view.findViewById<TextView>(R.id.leave_admin_member_meta).text =
+                            "${request.studentId.orEmpty()} · ${request.departmentNames.orEmpty()}"
+                        view.findViewById<TextView>(R.id.leave_admin_status).text =
+                            (if (request.memberStatus == "locked") "Tài khoản đã khóa" else "Đang hoạt động") +
+                                " · Đơn xin rời CLB đang chờ"
+                        view.findViewById<TextView>(R.id.leave_admin_reason).text = request.reason
+                        lock.isEnabled = request.memberStatus != "locked"
+                    }
+                }
+                is ApiResult.Failure -> {
+                    selectedLeaveRequest = null
+                    empty.text = result.error.toMessage(this@MainActivity)
+                    Toast.makeText(this@MainActivity, empty.text, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun showLeaveComplete(request: LeaveRequestDto? = selectedLeaveRequest) {
+        activeScreen = "leave_club_complete"
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.tv_screen_leave_club_complete, container, false)
+        container.removeAllViews(); container.addView(view)
+        request?.let {
+            view.findViewById<TextView>(R.id.leave_complete_member_name).text = it.fullName.orEmpty()
+            view.findViewById<TextView>(R.id.leave_complete_member_meta).text =
+                "${it.studentId.orEmpty()} · ${it.departmentNames.orEmpty()}"
+        }
+        view.findViewById<TextView>(R.id.leave_complete_back).setOnClickListener { showAdminAccount() }
+        view.findViewById<Button>(R.id.leave_complete_profile).setOnClickListener { showAdminAccount() }
+    }
+
+    private fun showLeaveApproval(request: LeaveRequestDto) {
+        activeScreen = "leave_club_approval"
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_leave_club_approval, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.leave_approval_member_name).text = request.fullName.orEmpty()
+        view.findViewById<TextView>(R.id.leave_approval_member_meta).text =
+            "${request.studentId.orEmpty()} · ${request.departmentNames.orEmpty()}"
+        view.findViewById<TextView>(R.id.leave_approval_reason).text = request.reason
+        view.findViewById<TextView>(R.id.leave_approval_back).setOnClickListener { showLeaveClubAdmin() }
+        view.findViewById<TextView>(R.id.cancel_leave_club_approval).setOnClickListener { showLeaveClubAdmin() }
+        view.findViewById<TextView>(R.id.approve_leave_club).setOnClickListener { confirm ->
+            confirm.isEnabled = false
+            lifecycleScope.launch {
+                when (val result = appContainer.leaveRequestsRepository.approve(request.id)) {
+                    is ApiResult.Success -> {
+                        selectedLeaveRequest = result.value
+                        showLeaveComplete(result.value)
+                        Toast.makeText(this@MainActivity, "Đã duyệt đơn · lịch sử thành viên được giữ lại", Toast.LENGTH_LONG).show()
+                    }
+                    is ApiResult.Failure -> {
+                        confirm.isEnabled = true
+                        Toast.makeText(this@MainActivity, result.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
     }
 
     private fun showChairTransfer() {
@@ -845,11 +1026,16 @@ class MainActivity : AppCompatActivity() {
                 "detail" -> showList()
                 "team_detail", "team_form", "team_members" -> showTeams()
                 "locked_account", "chair_transfer", "transfer_confirmation" -> showAdminAccount()
+                "leave_club_admin" -> showAdminAccount()
+                "leave_club_approval" -> showLeaveClubAdmin()
+                "leave_club_complete" -> showLeaveClubAdmin()
+                "lock_account_confirmation" -> showLeaveClubAdmin()
                 else -> showList()
             }
         } else super.onBackPressed()
     }
     private fun showAttendanceEventDetail() {
+        removeManagedEvents()
         qrCountdown?.cancel()
         screenBack = { showTeams() }
         bottomNav.visibility = View.VISIBLE
@@ -859,6 +1045,7 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.event_detail_back).setOnClickListener { showTeams() }
         view.findViewById<TextView>(R.id.open_attendance_qr).setOnClickListener { showAttendanceQr() }
         view.findViewById<TextView>(R.id.open_attendance_list).setOnClickListener { showAttendanceList() }
+        view.findViewById<TextView>(R.id.open_event_management).setOnClickListener { showManagedEvents() }
     }
 
     private fun showAttendanceQr() {
@@ -1085,6 +1272,7 @@ class MainActivity : AppCompatActivity() {
             ?: if (status == 0) "Không kết nối được API. Kiểm tra địa chỉ máy chủ." else "API trả lỗi HTTP $status"
 
     private fun showAttendanceStatistics() {
+        removeManagedEvents()
         qrCountdown?.cancel()
         screenBack = { showTeams() }
         bottomNav.visibility = View.VISIBLE
@@ -1184,6 +1372,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+    companion object {
+        private const val MANAGED_EVENTS_TAG = "managed_events"
+    }
 
     override fun onDestroy() {
         qrCountdown?.cancel()

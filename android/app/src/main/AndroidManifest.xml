@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:name=".NexusApp"
@@ -34,6 +35,15 @@
             android:name=".MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Danh sách sự kiện được mở từ tab Sự kiện trong NexusActivity. -->
+        <activity
+            android:name="com.example.clb.EventListActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.clb.EventDetailActivity" android:exported="false" />
+        <activity android:name="com.example.clb.EventFormActivity" android:exported="false" />
+        <activity android:name="com.example.clb.RegistrationListActivity" android:exported="false" />
     </application>
 
 </manifest>

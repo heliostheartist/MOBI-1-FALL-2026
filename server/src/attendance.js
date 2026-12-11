@@ -40,7 +40,7 @@ export function createAttendanceRouter({ pool, authenticate: sharedAuthenticate 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const event = await client.query('SELECT id, is_cancelled FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const event = await client.query("SELECT id, (status = 'cancelled') AS is_cancelled FROM events WHERE id = $1 FOR UPDATE", [eventId]);
       if (!event.rowCount) { await client.query('ROLLBACK'); return fail(res, 404, 'NOT_FOUND', 'Không tìm thấy sự kiện'); }
       if (event.rows[0].is_cancelled) { await client.query('ROLLBACK'); return fail(res, 409, 'EVENT_CANCELLED', 'Sự kiện đã bị hủy'); }
       await client.query('UPDATE attendance_qr_tokens SET revoked_at = NOW() WHERE event_id = $1 AND revoked_at IS NULL', [eventId]);
@@ -68,7 +68,7 @@ export function createAttendanceRouter({ pool, authenticate: sharedAuthenticate 
     try {
       await client.query('BEGIN');
       const qr = await client.query(
-        `SELECT q.event_id, e.title, e.is_cancelled
+        `SELECT q.event_id, e.title, (e.status = 'cancelled') AS is_cancelled
          FROM attendance_qr_tokens q JOIN events e ON e.id = q.event_id
          WHERE q.token = $1 AND q.revoked_at IS NULL AND q.expires_at > NOW() FOR UPDATE OF q`, [token]
       );
@@ -107,7 +107,7 @@ export function createAttendanceRouter({ pool, authenticate: sharedAuthenticate 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const event = await client.query('SELECT id, is_cancelled, title FROM events WHERE id = $1 FOR UPDATE', [eventId]);
+      const event = await client.query("SELECT id, (status = 'cancelled') AS is_cancelled, title FROM events WHERE id = $1 FOR UPDATE", [eventId]);
       if (!event.rowCount) { await client.query('ROLLBACK'); return fail(res, 404, 'NOT_FOUND', 'Không tìm thấy sự kiện'); }
       if (event.rows[0].is_cancelled) { await client.query('ROLLBACK'); return fail(res, 409, 'EVENT_CANCELLED', 'Sự kiện đã bị hủy'); }
       const registration = await client.query(

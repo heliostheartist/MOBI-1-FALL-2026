@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/screen_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingTop="18dp" android:paddingBottom="28dp">
+        <TextView android:id="@+id/leave_request_back" android:layout_width="match_parent" android:layout_height="42dp" android:gravity="center_vertical" android:text="‹   Đơn xin rời CLB" android:textColor="@color/ink" android:textSize="20sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:text="UC12 · Dành cho thành viên" android:textColor="@color/muted" android:textSize="11sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:background="@drawable/bg_info_card" android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Trần Huỳnh Long" android:textColor="@color/ink" android:textSize="16sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="2403700010 · Ban Truyền thông" android:textColor="@color/muted" android:textSize="11sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Trạng thái: Đang hoạt động" android:textColor="@color/primary" android:textSize="11sp" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Lý do xin rời CLB *" android:textColor="@color/ink" android:textSize="12sp" android:textStyle="bold" />
+        <EditText android:id="@+id/leave_request_reason" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="112dp" android:layout_marginTop="6dp" android:background="@drawable/card_bg" android:gravity="top|start" android:hint="Nhập lý do xin rời CLB" android:inputType="textCapSentences|textMultiLine" android:padding="14dp" android:text="Lịch học thay đổi nên tôi không thể sắp xếp thời gian tham gia các hoạt động của CLB. Tôi xin rời CLB và sẽ hoàn tất bàn giao các công việc đang phụ trách." android:textColor="@color/muted" android:textSize="12sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="*Vui lòng nêu lý do để ban chủ nhiệm xem xét." android:textColor="@color/muted" android:textSize="10sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="#FFFFF3DF" android:orientation="vertical" android:padding="14dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Gửi đơn chưa đồng nghĩa với rời CLB" android:textColor="#9A5B08" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:text="Bạn vẫn là thành viên trong khi chờ duyệt. Khi đơn được chấp thuận, tư cách thành viên kết thúc và tài khoản CLB bị khóa." android:textColor="@color/muted" android:textSize="11sp" />
+        </LinearLayout>
+        <Button android:id="@+id/leave_request_submit" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="14dp" android:backgroundTint="@color/primary" android:text="Gửi đơn xin rời CLB" android:textAllCaps="false" android:textColor="@color/white" />
+        <Button android:id="@+id/leave_request_cancel" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:backgroundTint="@color/white" android:text="Quay lại hồ sơ" android:textAllCaps="false" android:textColor="@color/primary" />
+    </LinearLayout>
+</ScrollView>
