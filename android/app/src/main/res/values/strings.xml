@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Blow_Nexus</string>
+    <string name="team_count_format">128 thành viên · 4 ban chuyên môn</string>
+    <string name="team_members_title_format">Thành viên · %1$s</string>
+    <string name="empty_team_members">Ban chưa có thành viên</string>
+    <string name="member_meta_format">%1$s · %2$s</string>
+    <string name="member_count">128 thành viên</string>
+    <string name="dropdown_label_format">%1$s⌄</string>
+    <string name="notification_history_heading">Lịch sử đã gửi · %1$d thông báo</string>
+    <string name="notification_empty">Không tìm thấy thông báo phù hợp.</string>
 </resources>
