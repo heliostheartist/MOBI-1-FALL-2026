@@ -17,6 +17,7 @@
     <string name="error_timeout">Máy chủ phản hồi quá chậm. Vui lòng thử lại.</string>
     <string name="error_generic">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
     <string name="error_not_admin">Tài khoản này không có quyền ban chủ nhiệm. Hãy dùng đăng nhập thành viên.</string>
+    <string name="local_network_permission_required">Blow Nexus cần quyền truy cập mạng nội bộ để kết nối máy chủ thử nghiệm. Hãy cấp quyền Thiết bị lân cận rồi thử lại.</string>
     <string name="session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
     <string name="session_disabled">Tài khoản của bạn đã bị khóa hoặc đã rời CLB.</string>
 

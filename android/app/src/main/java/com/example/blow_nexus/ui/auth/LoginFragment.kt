@@ -1,9 +1,14 @@
 package com.example.blow_nexus.ui.auth
 
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import com.example.blow_nexus.MainActivity
 import com.example.blow_nexus.core.di.appViewModels
@@ -18,6 +23,24 @@ class LoginFragment : ViewBindingFragment<TvFragmentLoginBinding>(TvFragmentLogi
 
     private val vm: LoginViewModel by appViewModels { LoginViewModel(it.authRepository) }
     private val isAdmin get() = requireArguments().getBoolean("isAdmin", false)
+    private data class PendingLogin(val email: String, val password: String, val admin: Boolean)
+    private var pendingLogin: PendingLogin? = null
+
+    private val requestLocalNetworkPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val pending = pendingLogin
+        pendingLogin = null
+        if (granted && pending != null) {
+            vm.submit(pending.email, pending.password, pending.admin)
+        } else if (!granted) {
+            Toast.makeText(
+                requireContext(),
+                R.string.local_network_permission_required,
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = binding
@@ -36,7 +59,18 @@ class LoginFragment : ViewBindingFragment<TvFragmentLoginBinding>(TvFragmentLogi
 
         b.btnLogin.setOnClickListener {
             it.hideKeyboard()
-            vm.submit(b.etEmail.text.toString(), b.etPassword.text.toString(), admin)
+            val email = b.etEmail.text.toString()
+            val password = b.etPassword.text.toString()
+            val localNetworkPermission = "android.permission.ACCESS_LOCAL_NETWORK"
+            if (Build.VERSION.SDK_INT >= 37 && ContextCompat.checkSelfPermission(
+                    requireContext(), localNetworkPermission
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                pendingLogin = PendingLogin(email, password, admin)
+                requestLocalNetworkPermission.launch(localNetworkPermission)
+            } else {
+                vm.submit(email, password, admin)
+            }
         }
         b.tvForgot.setOnClickListener { findNavController().navigate(R.id.forgotPasswordFragment) }
         b.btnSwitch.setOnClickListener {
