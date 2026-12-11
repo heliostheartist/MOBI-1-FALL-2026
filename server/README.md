@@ -1,27 +1,105 @@
-# Blow Nexus API · Members
+# Blow Nexus API
 
-Express API for Blow Nexus, configured to use PostgreSQL:
+Backend Express cho Blow Nexus, sử dụng PostgreSQL để lưu tài khoản, ban, sự kiện và dữ liệu liên quan. API hiện cung cấp xác thực, hồ sơ cá nhân, tải ảnh đại diện và tra cứu thành viên dành cho Ban chủ nhiệm/Ban điều hành.
 
-- `GET /`: API status landing page and endpoint hints.
-- `GET /health`: machine-readable health check.
-- `POST /api/v1/auth/login`, `/logout`, `/forgot-password`, `/reset-password` and `PUT /api/v1/auth/change-password`.
-- `GET /api/v1/me`, `PUT /api/v1/me` and `POST /api/v1/me/avatar`.
+## Chức năng và endpoint
 
-- `GET /api/v1/members`: page/limit, text search (`q` on name or student ID), department, role and status filters.
-- `GET /api/v1/members/:id`: member profile, departments and attendance summary.
+| Phương thức | Endpoint | Mô tả | Quyền |
+|---|---|---|---|
+| `GET` | `/` | Trang giới thiệu và các endpoint chính | Công khai |
+| `GET` | `/health` | Kiểm tra trạng thái API, trả về `data.status = "ok"` | Công khai |
+| `POST` | `/api/v1/auth/login` | Đăng nhập bằng email và mật khẩu | Công khai |
+| `POST` | `/api/v1/auth/logout` | Đăng xuất phiên hiện tại | Đã đăng nhập |
+| `POST` | `/api/v1/auth/forgot-password` | Yêu cầu gửi mã đặt lại mật khẩu qua email | Công khai |
+| `POST` | `/api/v1/auth/reset-password` | Đặt mật khẩu mới bằng mã 6 chữ số | Công khai |
+| `PUT` | `/api/v1/auth/change-password` | Đổi mật khẩu sau khi xác thực mật khẩu hiện tại | Đã đăng nhập |
+| `GET` | `/api/v1/me` | Lấy hồ sơ tài khoản đang đăng nhập | Đã đăng nhập |
+| `PUT` | `/api/v1/me` | Cập nhật số điện thoại | Đã đăng nhập |
+| `POST` | `/api/v1/me/avatar` | Tải ảnh JPG/PNG lên làm ảnh đại diện | Đã đăng nhập |
+| `GET` | `/api/v1/members` | Danh sách thành viên có phân trang, tìm kiếm và bộ lọc | `owner`, `exec` |
+| `GET` | `/api/v1/members/:id` | Chi tiết thành viên và tóm tắt điểm danh | `owner`, `exec` |
 
-The API uses the PostgreSQL tables `users`, `departments`, `department_members`, `events`, `event_registrations`, `notifications`, and `device_tokens`. For a new database, run `sql/base_schema.sql`, `sql/auth_schema.sql`, then `sql/member_indexes.sql`, in that order. Existing users need a bcrypt `password_hash` populated before login is available. The reset-email endpoint requires SMTP settings. Avatar files are stored under `UPLOAD_DIR` and served from `/uploads`; configure persistent storage and `PUBLIC_URL` for deployment. The member router maps the database's Vietnamese role and MSSV column names to the API response format.
+Các request cần xác thực gửi header `Authorization: Bearer <token>`. API trả dữ liệu thành công trong thuộc tính `data`; lỗi có cấu trúc `error.code`, `error.message` và đôi khi có `error.details`.
 
-## Run standalone
+### Danh sách thành viên
 
-1. Set `DATABASE_URL` in `.env` to the PostgreSQL connection string for your database. For local PostgreSQL, use `postgresql://hthien:YOUR_PASSWORD@localhost:5432/blownexus` and URL-encode reserved characters in the password.
-2. Set `JWT_SECRET` to the same secret used by the auth service.
-3. Run `sql/base_schema.sql`, `sql/auth_schema.sql`, then `sql/member_indexes.sql` in the target database.
-4. Install dependencies with `npm install`.
-5. Start with `npm start`.
-6. To create local demo accounts, run `npm run db:seed:demo`. It creates/updates an active member and a Ban chủ nhiệm (`exec`) account in `Ban Demo`. Credentials default to `member@blownexus.test` / `MemberDemo123!` and `bcn@blownexus.test` / `BcnDemo123!`; set `DEMO_MEMBER_PASSWORD` and `DEMO_BCN_PASSWORD` to override. The command refuses to run with `NODE_ENV=production` unless explicitly overridden.
-7. Configure SMTP to enable password reset email. Import `../docs/postman/members.postman_collection.json`, set `baseUrl` and an owner/exec `adminToken`, then run the collection against the shared database.
+`GET /api/v1/members` hỗ trợ các query parameter:
 
-For Android Emulator avatar links, set `PUBLIC_URL=http://10.0.2.2:3000`; for a physical device, use the server machine's LAN address. Generate a unique random `JWT_SECRET` and keep it private.
+- `page`: trang bắt đầu từ `1`, mặc định `1`.
+- `limit`: số kết quả mỗi trang, mặc định `20`, tối đa `100`.
+- `q`: tìm theo họ tên hoặc mã số sinh viên (`student_id`), tối đa 100 ký tự.
+- `department_id`: lọc theo ID ban.
+- `role`: `owner`, `exec` hoặc `member`.
+- `status`: `pending`, `active`, `left` hoặc `locked`.
 
-The API server connects to PostgreSQL; Android must call the API server and must never receive the database URL/password. Passwords use bcrypt, reset codes are stored as HMAC-SHA-256 hashes with a 15-minute expiry and five-attempt limit, and password changes increment `token_version` to invalidate older JWTs. The login and forgot-password rate limits are in-memory per process; use a shared limiter before running multiple server instances. All database values are parameterized. Page size is capped at 100, and stable ordering by name and ID prevents members from shifting unpredictably between pages.
+Kết quả có `data` và `pagination` (`page`, `limit`, `total`, `total_pages`). Danh sách được sắp xếp ổn định theo họ tên rồi ID. Chi tiết thành viên trả thêm các ban, chức vụ, ngày tạo tài khoản và `attendance_summary` gồm số sự kiện đã đăng ký và đã tham dự.
+
+## Chạy server
+
+Yêu cầu Node.js và một cơ sở dữ liệu PostgreSQL. Từ thư mục `server`, tạo file `.env` với cấu hình tối thiểu:
+
+```dotenv
+DATABASE_URL=postgresql://hthien:YOUR_PASSWORD@localhost:5432/blownexus
+JWT_SECRET=thay-bang-chuoi-bi-mat-ngau-nhien-dai
+PORT=3000
+```
+
+Hãy URL-encode các ký tự đặc biệt trong mật khẩu PostgreSQL. Tạo schema theo đúng thứ tự rồi cài dependency và chạy API:
+
+```bash
+psql "$DATABASE_URL" -f sql/base_schema.sql
+psql "$DATABASE_URL" -f sql/auth_schema.sql
+psql "$DATABASE_URL" -f sql/member_indexes.sql
+npm install
+npm start
+```
+
+Chế độ tự khởi động lại khi phát triển:
+
+```bash
+npm run dev
+```
+
+`base_schema.sql` tạo các bảng cốt lõi (`users`, `departments`, `department_members`, `events`, `event_registrations`, `notifications`, `device_tokens`). `auth_schema.sql` bổ sung trường phục vụ xác thực và bảng mã đặt lại mật khẩu. Email được chuẩn hóa khi đăng nhập và có unique index trên `lower(email)`, vì vậy email trùng khác chữ hoa/thường không được phép. Nếu cơ sở dữ liệu đã có email trùng theo cách này, cần xử lý dữ liệu trùng trước khi tạo index.
+
+## Tài khoản demo
+
+Sau khi đã áp dụng schema, có thể tạo/cập nhật hai tài khoản demo:
+
+```bash
+npm run db:seed:demo
+```
+
+Mặc định:
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Thành viên | `member@blownexus.test` | `MemberDemo123!` |
+| Ban chủ nhiệm | `bcn@blownexus.test` | `BcnDemo123!` |
+
+Có thể đặt `DEMO_MEMBER_PASSWORD` và `DEMO_BCN_PASSWORD` để thay mật khẩu mặc định. Seed gán role DB `THANH_VIEN`/`BDH` và position `THANH_VIEN`/`TRUONG_BAN` tương ứng. Lệnh không chạy khi `NODE_ENV=production`, trừ khi đặt rõ `DEMO_SEED_ALLOW_PRODUCTION=true`.
+
+## Email đặt lại mật khẩu và ảnh đại diện
+
+Đặt lại mật khẩu chỉ gửi email khi cấu hình SMTP. Các biến tùy chọn:
+
+```dotenv
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-user
+SMTP_PASSWORD=your-password
+MAIL_FROM=Blow Nexus <noreply@example.com>
+```
+
+Nếu thiếu `SMTP_HOST` hoặc `MAIL_FROM`, endpoint quên mật khẩu vẫn trả thông báo chung nhưng email không được gửi. Mã gồm 6 chữ số, có hiệu lực 15 phút, lưu dưới dạng HMAC-SHA-256 và bị khóa sau 5 lần nhập sai.
+
+Ảnh đại diện chỉ nhận JPG/PNG tối đa 2 MB, được lưu trong thư mục `UPLOAD_DIR` (mặc định `server/uploads`) và phục vụ tại `/uploads`. Với triển khai thật, hãy dùng ổ lưu trữ bền vững và đặt `PUBLIC_URL` thành URL công khai của API. Trên Android Emulator, có thể đặt `PUBLIC_URL=http://10.0.2.2:3000`; trên thiết bị thật, dùng địa chỉ LAN của máy chạy server.
+
+## Tích hợp Android và bảo mật
+
+Ứng dụng Android gọi API server; không nhúng `DATABASE_URL` hoặc mật khẩu PostgreSQL vào ứng dụng. Luồng admin hiện chuyển tài khoản có quyền Ban chủ nhiệm sang `MainActivity`, hiển thị tên/email/vai trò từ phiên đăng nhập và cung cấp thao tác đăng xuất. Phiên admin đã lưu cũng mở trực tiếp giao diện quản trị khi khởi chạy ứng dụng. `targetSdk` Android hiện đặt ở 36.
+
+Mật khẩu được băm bằng bcrypt. Access token JWT hết hạn sau 7 ngày; đổi/đặt lại mật khẩu tăng `token_version` để làm mất hiệu lực token cũ. Endpoint đăng nhập và quên mật khẩu giới hạn số lần thử trong bộ nhớ của từng tiến trình, nên khi chạy nhiều instance cần dùng bộ giới hạn dùng chung. Truy vấn SQL dùng tham số hóa; tìm kiếm và phân trang có giới hạn để tránh truy vấn quá tải.
+
+Để chạy bộ Postman, import `../docs/postman/members.postman_collection.json`, đặt `baseUrl` và `adminToken` của tài khoản `owner` hoặc `exec`, rồi chạy collection với cùng cơ sở dữ liệu.
