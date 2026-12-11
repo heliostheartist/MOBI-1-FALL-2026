@@ -1,0 +1,42 @@
+package com.example.blow_nexus.core.network.api
+
+import com.example.blow_nexus.core.network.dto.CreateMemberRequest
+import com.example.blow_nexus.core.network.dto.DataEnvelope
+import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
+import com.example.blow_nexus.core.network.dto.MemberDetailDto
+import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
+import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface MembersApi {
+    @GET("members")
+    suspend fun listMembers(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("q") query: String? = null,
+        @Query("department_id") departmentId: Int? = null,
+        @Query("role") role: String? = null,
+        @Query("status") status: String? = null,
+    ): MembersPagedEnvelope
+
+    @GET("members/{id}")
+    suspend fun getMember(@Path("id") id: Int): DataEnvelope<MemberDetailDto>
+
+    @POST("members")
+    suspend fun createMember(@Body body: CreateMemberRequest): DataEnvelope<MemberDetailDto>
+
+    @PUT("members/{id}")
+    suspend fun updateMember(
+        @Path("id") id: Int,
+        @Body body: UpdateMemberRequest,
+    ): DataEnvelope<MemberDetailDto>
+
+    @GET("departments")
+    suspend fun listDepartments(): DataEnvelope<List<DepartmentSummaryDto>>
+}
+
