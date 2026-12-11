@@ -5,7 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.navOptions
 import com.example.blow_nexus.core.session.SessionEndReason
 import com.example.blow_nexus.core.di.appContainer
 import com.example.blow_nexus.core.ui.launchWhenStarted
@@ -48,10 +48,38 @@ class NexusActivity : AppCompatActivity() {
             nav.graph = graph
         }
 
-        binding.bottomNav.setupWithNavController(nav)
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            if (nav.currentDestination?.id == item.itemId) return@setOnItemSelectedListener true
+            if (item.itemId == R.id.homeFragment) {
+                if (!nav.popBackStack(R.id.homeFragment, false)) {
+                    nav.navigate(
+                        R.id.homeFragment,
+                        null,
+                        navOptions {
+                            launchSingleTop = true
+                            popUpTo(R.id.nav_graph) { inclusive = true }
+                        },
+                    )
+                }
+                return@setOnItemSelectedListener true
+            }
+            nav.navigate(
+                item.itemId,
+                null,
+                navOptions {
+                    launchSingleTop = true
+                    popUpTo(R.id.homeFragment) { inclusive = false }
+                },
+            )
+            true
+        }
+        binding.bottomNav.setOnItemReselectedListener { item ->
+            nav.popBackStack(item.itemId, false)
+        }
         nav.addOnDestinationChangedListener { _, dest, _ ->
             binding.bottomNav.visibility =
                 if (dest.id in topLevel) android.view.View.VISIBLE else android.view.View.GONE
+            binding.bottomNav.menu.findItem(dest.id)?.isChecked = true
         }
 
         if (savedInstanceState == null) {
