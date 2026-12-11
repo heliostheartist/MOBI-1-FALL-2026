@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màu lấy trực tiếp từ ảnh Figma bằng cách đo điểm ảnh. -->
+<resources>
+    <color name="clb_primary">#087F9E</color>
+    <color name="clb_bg">#F5F9FA</color>
+    <color name="clb_surface">#FFFFFF</color>
+    <color name="clb_navy">#0B2D40</color>
+    <color name="clb_text">#0B2D40</color>
+    <color name="clb_text_secondary">#74858F</color>
+    <color name="clb_hint">#86969E</color>
+    <color name="clb_border">#E4EDF0</color>
+    <color name="clb_notice_bg">#E6F5F8</color>
+    <color name="clb_notice_border">#D5E5E9</color>
+    <color name="clb_tag_bg">#D3F2F6</color>
+    <color name="clb_hero_accent">#81D5E6</color>
+    <color name="clb_hero_muted">#ADCFD7</color>
+    <color name="clb_error">#C62828</color>
+</resources>

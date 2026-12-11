@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/clb_bg"
+    android:orientation="vertical">
+
+    <!-- Header: nút back + tiêu đề + phụ đề -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="12dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Quay lại"
+            android:src="@drawable/ic_back" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/be_vietnam_pro_semibold"
+                android:textColor="@color/clb_text"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                tools:text="Tạo sự kiện" />
+
+            <TextView
+                android:id="@+id/tvSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/clb_text_secondary"
+                android:textSize="12sp"
+                tools:text="Ban sự kiện · Sự kiện mới" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
+
+            <!-- Tên sự kiện -->
+            <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="Tên sự kiện *" />
+            <EditText
+                android:id="@+id/etName"
+                style="@style/Clb.Field.Edit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:hint="Workshop kỹ năng làm việc nhóm"
+                android:inputType="textCapSentences" />
+            <TextView android:id="@+id/errName" style="@style/Clb.Error"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
+            <!-- Mô tả -->
+            <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                android:text="Mô tả" />
+            <EditText
+                android:id="@+id/etDescription"
+                style="@style/Clb.Field.Edit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="top"
+                android:hint="Thực hành giao tiếp và giải quyết vấn đề qua các thử thách nhóm."
+                android:inputType="textMultiLine|textCapSentences"
+                android:minLines="3" />
+
+            <!-- Ngày tổ chức | Khung giờ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="Ngày tổ chức *" />
+                    <TextView
+                        android:id="@+id/etDate"
+                        style="@style/Clb.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:hint="21/11/2026" />
+                    <TextView android:id="@+id/errDate" style="@style/Clb.Error"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="Khung giờ *" />
+                    <TextView
+                        android:id="@+id/etTime"
+                        style="@style/Clb.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:hint="08:00 – 11:00" />
+                    <TextView android:id="@+id/errTime" style="@style/Clb.Error"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Địa điểm -->
+            <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="14dp"
+                android:text="Địa điểm *" />
+            <EditText
+                android:id="@+id/etLocation"
+                style="@style/Clb.Field.Edit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:hint="Phòng A.301 · Khu A"
+                android:inputType="textCapSentences" />
+            <TextView android:id="@+id/errLocation" style="@style/Clb.Error"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+
+            <!-- Số lượng tối đa | Hạn đăng ký -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="Số lượng tối đa *" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_input"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingEnd="12dp">
+                        <EditText
+                            android:id="@+id/etCapacity"
+                            style="@style/Clb.Field.Edit"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:hint="60"
+                            android:inputType="number"
+                            android:maxLength="4" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="thành viên"
+                            android:textColor="@color/clb_text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/errCapacity" style="@style/Clb.Error"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView style="@style/Clb.Label" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="Hạn đăng ký" />
+                    <TextView
+                        android:id="@+id/etDeadline"
+                        style="@style/Clb.Field"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:hint="20/11 · 18:00" />
+                    <TextView android:id="@+id/errDeadline" style="@style/Clb.Error"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Thẻ thông báo -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_notice"
+                android:orientation="vertical"
+                android:padding="14dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/be_vietnam_pro_semibold"
+                    android:text="✓  Thông báo đến toàn CLB"
+                    android:textColor="@color/clb_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Thành viên sẽ nhận thông báo khi sự kiện được tạo."
+                    android:textColor="@color/clb_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSave"
+                style="@style/Clb.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Tạo sự kiện" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

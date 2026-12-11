@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="club_name">Blow Nexus</string>
+    <string name="club_full_name">CLB Blow Nexus</string>
+    <!-- Khẩu hiệu hiện trên thẻ nổi bật (danh sách) và poster (chi tiết) -->
+    <string name="slogan_vi">Kết nối tốt hơn.\nLàm việc hiệu quả hơn.</string>
+    <string name="slogan_en">BETTER\nTOGETHER.</string>
+</resources>
