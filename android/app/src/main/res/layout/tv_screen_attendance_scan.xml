@@ -4,16 +4,16 @@
     android:background="#F3F8F9" android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="20dp" android:paddingBottom="28dp">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Quét điểm danh" android:textColor="#0D3042" android:textSize="23sp" android:textStyle="bold" />
+        <TextView android:id="@+id/member_scan_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Quét điểm danh" android:textColor="#0D3042" android:textSize="23sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="      Đưa mã QR vào khung hình" android:textColor="#607B89" android:textSize="12sp" />
-        <FrameLayout android:layout_width="match_parent" android:layout_height="380dp" android:layout_marginTop="28dp" android:background="#0D3042" android:padding="30dp">
+        <FrameLayout android:id="@+id/member_scan_frame" android:layout_width="match_parent" android:layout_height="380dp" android:layout_marginTop="28dp" android:background="#0D3042" android:clickable="true" android:focusable="true" android:padding="30dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="⌜                                      ⌝" android:textColor="#6DD1E0" android:textSize="28sp" />
                 <View android:layout_width="match_parent" android:layout_height="2dp" android:background="#6DD1E0" />
                 <TextView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:text="⌞                                      ⌟\n\nGiữ điện thoại ổn định để quét mã" android:textColor="#FFFFFF" android:textSize="12sp" />
             </LinearLayout>
         </FrameLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="14dp" android:background="#FFFFFF" android:gravity="center" android:text="ϟ   Bật đèn flash" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/member_scan_flash" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="14dp" android:background="#FFFFFF" android:clickable="true" android:focusable="true" android:gravity="center" android:text="ϟ   Bật đèn flash" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Quét mã do ban tổ chức cung cấp tại sự kiện.\nBạn cần đăng ký trước khi điểm danh." android:textColor="#607B89" android:textSize="13sp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="#E2F4F7" android:orientation="vertical" android:padding="16dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Không quét được mã?" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />

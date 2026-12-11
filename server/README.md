@@ -103,6 +103,19 @@ Nếu thiếu `SMTP_HOST` hoặc `MAIL_FROM`, endpoint quên mật khẩu vẫn 
 Mật khẩu được băm bằng bcrypt. Access token JWT hết hạn sau 7 ngày; đổi/đặt lại mật khẩu tăng `token_version` để làm mất hiệu lực token cũ. Endpoint đăng nhập và quên mật khẩu giới hạn số lần thử trong bộ nhớ của từng tiến trình, nên khi chạy nhiều instance cần dùng bộ giới hạn dùng chung. Truy vấn SQL dùng tham số hóa; tìm kiếm và phân trang có giới hạn để tránh truy vấn quá tải.
 
 Để chạy bộ Postman, import `../docs/postman/members.postman_collection.json`, đặt `baseUrl` và `adminToken` của tài khoản `owner` hoặc `exec`, rồi chạy collection với cùng cơ sở dữ liệu.
+The API server connects to PostgreSQL; Android must call the API server and must never receive the database URL/password. This change uses the existing API JWT authentication. All database values are parameterized. Page size is capped at 100, and stable ordering by name and ID prevents members from shifting unpredictably between pages.
+
+## Attendance QR endpoints
+
+Apply `sql/attendance.sql` once after the shared `events` and `event_registrations` tables exist. It creates the private QR token store, adds `checked_in_at` and `check_in_method` to registrations, and enforces one registration row per event/user. The API checks `events.is_cancelled`; registrations have no `status` column in this schema. Until the actual profile table is mapped, roster/statistics responses identify members by `user_id`.
+
+- `POST /api/v1/events/:id/qr` (owner/exec): request a QR token; the Android admin screen requests `valid_minutes: 0.75` so it expires in 45 seconds. Creating another token revokes the previous token for that event.
+- `POST /api/v1/attendance` (active member): redeem the raw QR token. The API checks validity, event cancellation, registration, and existing check-in in a transaction; duplicate attempts return `409 ALREADY_CHECKED_IN`.
+- `POST /api/v1/events/:id/attendance/manual` and `GET /api/v1/events/:id/attendance` (owner/exec): record a manual check-in and return the registered roster with present/absent counts.
+- `GET /api/v1/me/history` (active member): return the authenticated member's registered events and attendance status.
+- `GET /api/v1/stats/events` and `GET /api/v1/stats/members` (owner/exec): return attendance totals and rates, optionally filtered by date.
+
+The Android build defaults to `http://10.0.2.2:3000/api/v1` and event ID `10`. Override them with Gradle properties `API_BASE_URL_DEBUG` or `API_BASE_URL_RELEASE`, and `ATTENDANCE_EVENT_ID` for another device or event. `AuthInterceptor` adds the JWT saved in the encrypted `SessionManager` preferences to authenticated requests.
 
 ## Chạy backend rồi kết nối ứng dụng Android (local)
 
@@ -133,6 +146,7 @@ Chạy ba file đúng thứ tự. Nếu dùng database hiện có, xử lý các
 ```bash
 cd server
 npm install
+npm run db:attendance
 npm run db:seed:demo
 npm run dev
 ```

@@ -1,4 +1,13 @@
 package com.example.blow_nexus
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.CountDownTimer
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
 
 import android.content.Context
 import android.os.Bundle
@@ -36,6 +45,14 @@ private data class ClubTeam(
     val roles: MutableMap<String, String> = mutableMapOf()
 )
 
+private data class AttendanceEntry(
+    val userId: Int,
+    val name: String,
+    val studentId: String,
+    var present: Boolean,
+    var checkInTime: String = ""
+)
+
 class MainActivity : AppCompatActivity() {
     private val membersVm: MembersViewModel by viewModels {
         viewModelFactory { initializer { MembersViewModel(appContainer.membersRepository) } }
@@ -50,6 +67,26 @@ class MainActivity : AppCompatActivity() {
     private lateinit var container: FrameLayout
     private lateinit var bottomNav: View
     private var selectedTeam: ClubTeam? = null
+    private val attendanceEntries = mutableListOf(
+        AttendanceEntry(1, "Tr?n Hu?nh Long", "2403700010", true, "07:56"),
+        AttendanceEntry(2, "Ph?m ??ng Ho?ng Thi?n", "2403700151", true, "07:58"),
+        AttendanceEntry(3, "H? Ng?c V?n Anh", "2403700192", true, "07:59"),
+        AttendanceEntry(4, "Tr?n Nguy?n Ph??ng Vy", "2403700319", false),
+        AttendanceEntry(5, "Tr?n Th?nh ??t", "2403700251", false)
+    )
+    private var attendanceQuery = ""
+    private var attendanceFilter = "present"
+    private var attendanceDataLoaded = false
+    private var attendanceRegistered = 42
+    private var attendancePresent = 34
+    private var attendanceAbsent = 8
+    private var statisticsFrom: String? = null
+    private var statisticsTo: String? = null
+    private var qrCountdown: CountDownTimer? = null
+    private var screenBack: (() -> Unit)? = null
+    private val otherPresentCount = 31
+    private val otherAbsentCount = 6
+
     private var activeScreen: String = "teams"
     private var memberListView: View? = null
     private var memberDetailView: View? = null
@@ -66,6 +103,8 @@ class MainActivity : AppCompatActivity() {
         bottomNav = findViewById(R.id.bottom_navigation)
         findViewById<View>(R.id.nav_teams).setOnClickListener { showTeams() }
         findViewById<View>(R.id.nav_profile).setOnClickListener { showAdminAccount() }
+        findViewById<View>(R.id.nav_overview).setOnClickListener { showAttendanceStatistics() }
+        findViewById<View>(R.id.nav_events).setOnClickListener { showAttendanceEventDetail() }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -126,6 +165,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTeams() {
+        screenBack = null
         activeScreen = "teams"
         memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.VISIBLE
@@ -411,6 +451,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAdminAccount() {
+        screenBack = null
         activeScreen = "admin_account"
         teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.VISIBLE
@@ -660,6 +701,12 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
+        val attendanceBack = screenBack
+        if (attendanceBack != null) {
+            screenBack = null
+            attendanceBack()
+            return
+        }
         if (bottomNav.visibility == View.GONE) {
             when (activeScreen) {
                 "form" -> editingMemberId?.let { showDetail(it) } ?: showList()
@@ -670,4 +717,345 @@ class MainActivity : AppCompatActivity() {
             }
         } else super.onBackPressed()
     }
+    private fun showAttendanceEventDetail() {
+        qrCountdown?.cancel()
+        screenBack = { showTeams() }
+        bottomNav.visibility = View.VISIBLE
+        updateBottomNav(R.id.nav_events)
+        val view = layoutInflater.inflate(R.layout.qt_screen_event_detail_attendance, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.event_detail_back).setOnClickListener { showTeams() }
+        view.findViewById<TextView>(R.id.open_attendance_qr).setOnClickListener { showAttendanceQr() }
+        view.findViewById<TextView>(R.id.open_attendance_list).setOnClickListener { showAttendanceList() }
+    }
+
+    private fun showAttendanceQr() {
+        screenBack = { showAttendanceEventDetail() }
+        qrCountdown?.cancel()
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_attendance_qr, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.attendance_qr_back).setOnClickListener { showAttendanceEventDetail() }
+        view.findViewById<TextView>(R.id.qr_present_counter).text = "${currentPresentCount()}/42"
+        view.findViewById<TextView>(R.id.qr_open_attendance_list).setOnClickListener { showAttendanceList() }
+        view.findViewById<TextView>(R.id.regenerate_attendance_qr).setOnClickListener { createAttendanceQr(view) }
+        createAttendanceQr(view)
+    }
+
+    private fun createAttendanceQr(screen: View) {
+        qrCountdown?.cancel()
+        screen.findViewById<ImageView>(R.id.attendance_qr_art).setImageDrawable(null)
+        screen.findViewById<TextView>(R.id.attendance_qr_countdown).text = "Đang lấy mã từ máy chủ..."
+        val action = screen.findViewById<TextView>(R.id.regenerate_attendance_qr)
+        action.isEnabled = false
+        screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = "Đang tạo mã QR..."
+        apiRequest("POST", "/events/${BuildConfig.ATTENDANCE_EVENT_ID}/qr", JSONObject().put("valid_minutes", 0.75)) { status, body ->
+            action.isEnabled = true
+            if (status !in 200..299) {
+                screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = apiError(body, status)
+                return@apiRequest
+            }
+            try {
+                val data = body.getJSONObject("data")
+                val token = data.getString("token")
+                val expiresAt = Instant.parse(data.getString("expires_at"))
+                val left = (expiresAt.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(0L)
+                val matrix = MultiFormatWriter().encode(token, BarcodeFormat.QR_CODE, 512, 512)
+                val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+                for (y in 0 until matrix.height) for (x in 0 until matrix.width) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                screen.findViewById<ImageView>(R.id.attendance_qr_art).setImageBitmap(bitmap)
+                screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = "QR động · Mã hiệu lực 45 giây"
+                startQrCountdown(screen, left)
+            } catch (_: Exception) {
+                screen.findViewById<TextView>(R.id.attendance_qr_generation_label).text = "Phản hồi tạo mã QR không hợp lệ"
+            }
+        }
+    }
+
+    private fun startQrCountdown(screen: View, durationMillis: Long) {
+        qrCountdown?.cancel()
+        val label = screen.findViewById<TextView>(R.id.attendance_qr_countdown)
+        qrCountdown = object : CountDownTimer(durationMillis, 1_000) {
+            override fun onTick(millisUntilFinished: Long) {
+                label.text = "Mã có hiệu lực trong  00:${(millisUntilFinished / 1_000).toString().padStart(2, '0')}"
+            }
+            override fun onFinish() { label.text = "Mã QR đã hết hạn · Tạo lại mã" }
+        }.start()
+    }
+
+    private fun showAttendanceList() {
+        qrCountdown?.cancel()
+        screenBack = { showAttendanceEventDetail() }
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_attendance_list, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.attendance_list_back).setOnClickListener { showAttendanceEventDetail() }
+        view.findViewById<TextView>(R.id.attendance_filter_present).setOnClickListener { attendanceFilter = "present"; renderAttendanceList(view) }
+        view.findViewById<TextView>(R.id.attendance_filter_absent).setOnClickListener { attendanceFilter = "absent"; renderAttendanceList(view) }
+        view.findViewById<EditText>(R.id.attendance_search).apply {
+            setText(attendanceQuery)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { attendanceQuery = s?.toString().orEmpty(); renderAttendanceList(view) }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        view.findViewById<TextView>(R.id.manual_attendance_action).setOnClickListener { showManualAttendanceDialog(view) }
+        renderAttendanceList(view)
+        loadAttendanceList(view)
+    }
+
+    private fun currentPresentCount() = if (attendanceDataLoaded) attendancePresent else otherPresentCount + attendanceEntries.count { it.present }
+
+    private fun currentAbsentCount() = if (attendanceDataLoaded) attendanceAbsent else otherAbsentCount + attendanceEntries.count { !it.present }
+
+    private fun loadAttendanceList(screen: View) {
+        apiRequest("GET", "/events/${BuildConfig.ATTENDANCE_EVENT_ID}/attendance") { status, body ->
+            if (status !in 200..299) {
+                Toast.makeText(this, apiError(body, status), Toast.LENGTH_LONG).show()
+                return@apiRequest
+            }
+            try {
+                val data = body.getJSONObject("data")
+                val summary = data.getJSONObject("summary")
+                attendanceRegistered = summary.optInt("registered")
+                attendancePresent = summary.optInt("present")
+                attendanceAbsent = summary.optInt("absent")
+                attendanceEntries.clear()
+                val present = data.getJSONArray("present")
+                for (index in 0 until present.length()) {
+                    val row = present.getJSONObject(index)
+                    val userId = row.getInt("user_id")
+                    attendanceEntries.add(AttendanceEntry(userId, row.optString("full_name").ifBlank { "Thành viên #$userId" }, row.optString("student_id").ifBlank { userId.toString() }, true, row.optString("checked_in_at")))
+                }
+                val absent = data.getJSONArray("absent")
+                for (index in 0 until absent.length()) {
+                    val row = absent.getJSONObject(index)
+                    val userId = row.getInt("user_id")
+                    attendanceEntries.add(AttendanceEntry(userId, row.optString("full_name").ifBlank { "Thành viên #$userId" }, row.optString("student_id").ifBlank { userId.toString() }, false))
+                }
+                attendanceDataLoaded = true
+                renderAttendanceList(screen)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Dữ liệu điểm danh từ API không hợp lệ", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun renderAttendanceList(screen: View) {
+        val present = currentPresentCount()
+        val absent = currentAbsentCount()
+        val registered = if (attendanceDataLoaded) attendanceRegistered else 42
+        screen.findViewById<TextView>(R.id.attendance_registered_count).text = "$registered\nĐăng ký"
+        screen.findViewById<TextView>(R.id.attendance_present_count).text = "$present\nCó mặt"
+        screen.findViewById<TextView>(R.id.attendance_absent_count).text = "${absent.toString().padStart(2, '0')}\nChưa có mặt"
+        screen.findViewById<TextView>(R.id.attendance_filter_present).apply {
+            text = "Có mặt · $present"
+            setBackgroundColor(getColor(if (attendanceFilter == "present") R.color.primary else R.color.chip_bg))
+            setTextColor(getColor(if (attendanceFilter == "present") R.color.white else R.color.primary))
+        }
+        screen.findViewById<TextView>(R.id.attendance_filter_absent).apply {
+            text = "Chưa có mặt · $absent"
+            setBackgroundColor(getColor(if (attendanceFilter == "absent") R.color.primary else R.color.chip_bg))
+            setTextColor(getColor(if (attendanceFilter == "absent") R.color.white else R.color.primary))
+        }
+        val rows = screen.findViewById<LinearLayout>(R.id.attendance_rows)
+        rows.removeAllViews()
+        val filtered = attendanceEntries.filter {
+            it.present == (attendanceFilter == "present") &&
+                (it.name.contains(attendanceQuery, true) || it.studentId.contains(attendanceQuery, true))
+        }
+        if (filtered.isEmpty()) {
+            rows.addView(TextView(this).apply {
+                text = "Không có thành viên phù hợp"
+                setTextColor(getColor(R.color.muted)); textSize = 13f; setPadding(dp(12), dp(16), dp(12), dp(16))
+            })
+        }
+        filtered.forEach { entry ->
+            val row = TextView(this).apply {
+                text = "${entry.name}                         ${if (entry.present) entry.checkInTime else "Chưa điểm danh"}\nID: ${entry.studentId}"
+                setTextColor(getColor(R.color.ink)); textSize = 13f
+                setPadding(dp(14), dp(12), dp(14), dp(8))
+                background = getDrawable(R.drawable.card_bg)
+            }
+            val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+            row.minHeight = dp(62)
+            rows.addView(row, params)
+            if (!entry.present) row.setOnClickListener { confirmManualAttendance(entry, screen) }
+        }
+        screen.findViewById<TextView>(R.id.attendance_list_footer).text = "Hiển thị ${filtered.size} / ${if (attendanceFilter == "present") present else absent}  ·  ${if (attendanceDataLoaded) "Dữ liệu trực tiếp" else "Dữ liệu mẫu · chưa kết nối API"}"
+    }
+
+    private fun showManualAttendanceDialog(screen: View) {
+        val absent = attendanceEntries.filter { !it.present }
+        if (absent.isEmpty()) {
+            Toast.makeText(this, "Tất cả thành viên mẫu đã điểm danh", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Điểm danh thủ công")
+            .setItems(absent.map { "${it.name} · ${it.studentId}" }.toTypedArray()) { _, index ->
+                confirmManualAttendance(absent[index], screen)
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun confirmManualAttendance(entry: AttendanceEntry, screen: View) {
+        AlertDialog.Builder(this)
+            .setTitle("Xác nhận điểm danh")
+            .setMessage("Đánh dấu ${entry.name} có mặt tại sự kiện?")
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Xác nhận") { _, _ ->
+                apiRequest("POST", "/events/${BuildConfig.ATTENDANCE_EVENT_ID}/attendance/manual", JSONObject().put("user_id", entry.userId)) { status, body ->
+                    if (status in 200..299) {
+                        attendanceFilter = "present"
+                        loadAttendanceList(screen)
+                        Toast.makeText(this, "Đã cập nhật điểm danh", Toast.LENGTH_SHORT).show()
+                    } else Toast.makeText(this, apiError(body, status), Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    private fun apiRequest(method: String, path: String, payload: JSONObject = JSONObject(), done: (Int, JSONObject) -> Unit) {
+        Thread {
+            var status = 0
+            var result = JSONObject()
+            try {
+                val connection = (URL(BuildConfig.API_BASE_URL.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
+                    requestMethod = method
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Content-Type", "application/json")
+                    val token = appContainer.session.token.value
+                    if (!token.isNullOrBlank()) setRequestProperty("Authorization", "Bearer $token")
+                }
+                if (method != "GET") {
+                    connection.doOutput = true
+                    connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                }
+                status = connection.responseCode
+                val stream = if (status >= 400) connection.errorStream else connection.inputStream
+                if (stream != null) result = JSONObject(stream.bufferedReader().use { it.readText() })
+                connection.disconnect()
+            } catch (error: Exception) {
+                result = JSONObject().put("message", error.message ?: "Không kết nối được máy chủ")
+            }
+            runOnUiThread { done(status, result) }
+        }.start()
+    }
+
+    private fun apiError(body: JSONObject, status: Int): String =
+        body.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
+            ?: body.optString("message").takeIf { it.isNotBlank() }
+            ?: if (status == 0) "Không kết nối được API. Kiểm tra địa chỉ máy chủ." else "API trả lỗi HTTP $status"
+
+    private fun showAttendanceStatistics() {
+        qrCountdown?.cancel()
+        screenBack = { showTeams() }
+        bottomNav.visibility = View.VISIBLE
+        updateBottomNav(R.id.nav_overview)
+        val view = layoutInflater.inflate(R.layout.qt_screen_attendance_statistics, container, false)
+        container.removeAllViews(); container.addView(view)
+        view.findViewById<TextView>(R.id.statistics_back).setOnClickListener { showTeams() }
+        view.findViewById<TextView>(R.id.statistics_period_filter).setOnClickListener {
+            val options = listOf("Tháng 11, 2026", "Tháng 10, 2026", "Tháng 9, 2026", "Toàn thời gian")
+            AlertDialog.Builder(this).setTitle("Lọc thống kê").setItems(options.toTypedArray()) { _, index ->
+                val range = when (index) {
+                    0 -> "2026-11-01" to "2026-11-30"
+                    1 -> "2026-10-01" to "2026-10-31"
+                    2 -> "2026-09-01" to "2026-09-30"
+                    else -> null
+                }
+                statisticsFrom = range?.first
+                statisticsTo = range?.second
+                view.findViewById<TextView>(R.id.statistics_period_filter).text = options[index]
+                loadAttendanceStatistics(view)
+            }.show()
+        }
+        loadAttendanceStatistics(view)
+    }
+
+    private fun loadAttendanceStatistics(screen: View) {
+        val rangeQuery = if (statisticsFrom != null && statisticsTo != null) "from=$statisticsFrom&to=$statisticsTo&" else ""
+        val eventRows = screen.findViewById<LinearLayout>(R.id.statistics_event_rows)
+        val memberRows = screen.findViewById<LinearLayout>(R.id.statistics_member_list)
+        eventRows.removeAllViews()
+        memberRows.removeAllViews()
+        screen.findViewById<TextView>(R.id.statistics_events_count).text = "…\nĐang tải"
+        screen.findViewById<TextView>(R.id.statistics_present_count).text = "…\nĐang tải"
+        screen.findViewById<TextView>(R.id.statistics_attendance_rate).text = "…\nĐang tải"
+        apiRequest("GET", "/stats/events?${rangeQuery}page=1&limit=100") { status, body ->
+            if (status !in 200..299) {
+                eventRows.addView(TextView(this).apply { text = apiError(body, status); setPadding(dp(8), dp(12), dp(8), dp(12)) })
+                return@apiRequest
+            }
+            try {
+                val rows = body.getJSONArray("data")
+                var registered = 0
+                var attended = 0
+                val chartLines = mutableListOf<String>()
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val title = row.optString("title")
+                    val count = row.optInt("registered")
+                    val present = row.optInt("attended")
+                    registered += count
+                    attended += present
+                    val rate = if (count > 0) present * 100 / count else 0
+                    chartLines.add("$title · $rate%")
+                    eventRows.addView(TextView(this).apply {
+                        text = "$title · $rate%\n$present/$count có mặt / đăng ký"
+                        textSize = 13f
+                        setTextColor(getColor(R.color.ink))
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                    })
+                }
+                screen.findViewById<TextView>(R.id.statistics_events_count).text = rows.length().toString() + "\nĐã tổ chức"
+                screen.findViewById<TextView>(R.id.statistics_present_count).text = "$attended\nLượt có mặt"
+                val overallRate = if (registered > 0) attended * 100 / registered else 0
+                screen.findViewById<TextView>(R.id.statistics_attendance_rate).text = "$overallRate%\nTỷ lệ tham gia"
+                screen.findViewById<TextView>(R.id.statistics_chart).text =
+                    chartLines.take(4).ifEmpty { listOf("Chưa có dữ liệu trong khoảng thời gian này") }.joinToString("\n")
+            } catch (_: Exception) {
+                eventRows.addView(TextView(this).apply { text = "Dữ liệu thống kê sự kiện không hợp lệ"; setPadding(dp(8), dp(12), dp(8), dp(12)) })
+            }
+        }
+        apiRequest("GET", "/stats/members?${rangeQuery}page=1&limit=100") { status, body ->
+            if (status !in 200..299) {
+                memberRows.addView(TextView(this).apply { text = apiError(body, status); setPadding(dp(8), dp(12), dp(8), dp(12)) })
+                return@apiRequest
+            }
+            try {
+                val rows = body.getJSONArray("data")
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val name = row.optString("full_name")
+                    val registered = row.optInt("registered")
+                    val attended = row.optInt("attended")
+                    val rate = row.optDouble("attendance_rate", 0.0) * 100
+                    memberRows.addView(TextView(this).apply {
+                        text = name + " · " + String.format("%.0f", rate) + "%\n" + attended + "/" + registered + " sự kiện có mặt"
+                        textSize = 13f
+                        setTextColor(getColor(R.color.ink))
+                        setPadding(dp(8), dp(8), dp(8), dp(8))
+                    })
+                }
+                if (rows.length() == 0) memberRows.addView(TextView(this).apply { text = "Chưa có dữ liệu thành viên"; setPadding(dp(8), dp(12), dp(8), dp(12)) })
+            } catch (_: Exception) {
+                memberRows.addView(TextView(this).apply { text = "Dữ liệu thống kê thành viên không hợp lệ"; setPadding(dp(8), dp(12), dp(8), dp(12)) })
+            }
+        }
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+
+    override fun onDestroy() {
+        qrCountdown?.cancel()
+        super.onDestroy()
+    }
+
 }

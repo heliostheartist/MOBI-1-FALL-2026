@@ -122,7 +122,7 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
                WHERE ud.user_id = u.id) x
        ) d ON TRUE
        LEFT JOIN LATERAL (
-         SELECT (SELECT COUNT(DISTINCT r.event_id) FROM event_registrations r WHERE r.user_id = u.id AND r.status = 'registered') AS registered,
+         SELECT (SELECT COUNT(DISTINCT r.event_id) FROM event_registrations r WHERE r.user_id = u.id) AS registered,
                 (SELECT COUNT(DISTINCT at.event_id) FROM event_registrations at WHERE at.user_id = u.id AND at.checked_in_at IS NOT NULL) AS attended
        ) a ON TRUE
        WHERE u.id = $1`, [id]
