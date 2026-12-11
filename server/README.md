@@ -115,4 +115,50 @@ Apply `sql/attendance.sql` once after the shared `events` and `event_registratio
 - `GET /api/v1/me/history` (active member): return the authenticated member's registered events and attendance status.
 - `GET /api/v1/stats/events` and `GET /api/v1/stats/members` (owner/exec): return attendance totals and rates, optionally filtered by date.
 
-The Android build defaults to `http://10.0.2.2:3000/api/v1` and event ID `10`. Override them with Gradle properties `API_BASE_URL` and `ATTENDANCE_EVENT_ID` for a physical device or another event. The app reads the session JWT from SharedPreferences file `BlowNexus`, key `auth_token`.
+The Android build defaults to `http://10.0.2.2:3000/api/v1` and event ID `10`. Override them with Gradle properties `API_BASE_URL_DEBUG` or `API_BASE_URL_RELEASE`, and `ATTENDANCE_EVENT_ID` for another device or event. `AuthInterceptor` adds the JWT saved in the encrypted `SessionManager` preferences to authenticated requests.
+
+## Chạy backend rồi kết nối ứng dụng Android (local)
+
+Thực hiện theo thứ tự PostgreSQL → backend → ứng dụng Android. Các bước giả định PostgreSQL đã được cài và đang chạy trên máy phát triển.
+
+### 1. Tạo database và cấu hình backend
+
+Tạo database PostgreSQL tên `blownexus` (ví dụ bằng `createdb blownexus`), rồi tạo `server/.env`:
+
+```dotenv
+DATABASE_URL=postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus
+JWT_SECRET=thay-bang-chuoi-bi-mat-ngau-nhien
+PORT=3000
+```
+
+Thay thông tin kết nối theo cấu hình PostgreSQL trên máy bạn; URL-encode các ký tự đặc biệt trong mật khẩu. Từ thư mục gốc repo, áp dụng schema bằng cùng connection string:
+
+```bash
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/base_schema.sql
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/auth_schema.sql
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/member_indexes.sql
+```
+
+Chạy ba file đúng thứ tự. Nếu dùng database hiện có, xử lý các email trùng không phân biệt hoa thường trước khi áp dụng `auth_schema.sql`.
+
+### 2. Tạo tài khoản demo và chạy backend
+
+```bash
+cd server
+npm install
+npm run db:attendance
+npm run db:seed:demo
+npm run dev
+```
+
+Seed và server tự đọc `DATABASE_URL` từ `server/.env`. Server chạy ở cổng `3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` xác nhận backend kết nối được PostgreSQL. Tài khoản demo mặc định: `member@blownexus.test` / `MemberDemo123!` và `bcn@blownexus.test` / `BcnDemo123!`.
+
+### 3. Chạy Android Emulator
+
+Mở thư mục `android` trong Android Studio, chờ Gradle sync hoàn tất, rồi chạy app trên emulator. `android/gradle.properties` đã đặt `API_BASE_URL_DEBUG=http://10.0.2.2:3000/api/v1/`; `10.0.2.2` là địa chỉ để emulator gọi máy tính đang chạy backend. Để tải ảnh đại diện, thêm `PUBLIC_URL=http://10.0.2.2:3000` vào `server/.env` rồi khởi động lại server.
+
+### 4. Chạy trên điện thoại thật
+
+Cho điện thoại và máy tính chạy backend vào cùng mạng Wi-Fi. Lấy IP LAN của máy tính, ví dụ `192.168.1.20`, rồi đổi `API_BASE_URL_DEBUG` trong `android/gradle.properties` thành `http://192.168.1.20:3000/api/v1/`. Đặt `PUBLIC_URL=http://192.168.1.20:3000` trong `server/.env` để ảnh đại diện truy cập được. Mở cổng `3000` qua firewall nếu cần, rồi chạy lại backend và app.
+
+Nếu app không kết nối được, mở `/health` trên máy tính trước, xác nhận server đang chạy ở cổng `3000`, rồi kiểm tra địa chỉ API theo thiết bị. Không dùng `localhost` trong URL API của app: trên app, địa chỉ đó trỏ về chính emulator hoặc điện thoại.

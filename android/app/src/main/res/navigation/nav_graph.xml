@@ -77,7 +77,34 @@
     <fragment
         android:id="@+id/notificationsFragment"
         android:name="com.example.blow_nexus.ui.notifications.NotificationsFragment"
-        tools:layout="@layout/fragment_placeholder" />
+        tools:layout="@layout/tv_screen_notifications">
+        <action android:id="@+id/action_notificationsFragment_to_notificationHistoryFragment" app:destination="@id/notificationHistoryFragment" />
+        <action android:id="@+id/action_notificationsFragment_to_notificationDetailFragment" app:destination="@id/notificationDetailFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/notificationComposeFragment"
+        android:name="com.example.blow_nexus.ui.notifications.NotificationComposeFragment"
+        tools:layout="@layout/qt_screen_notification_compose">
+        <action android:id="@+id/action_notificationComposeFragment_to_notificationSuccessFragment" app:destination="@id/notificationSuccessFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/notificationHistoryFragment"
+        android:name="com.example.blow_nexus.ui.notifications.NotificationHistoryFragment"
+        tools:layout="@layout/qt_screen_notification_history">
+        <action android:id="@+id/action_notificationHistoryFragment_to_notificationComposeFragment" app:destination="@id/notificationComposeFragment" />
+        <action android:id="@+id/action_notificationHistoryFragment_to_notificationDetailFragment" app:destination="@id/notificationDetailFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/notificationDetailFragment"
+        android:name="com.example.blow_nexus.ui.notifications.NotificationDetailFragment"
+        tools:layout="@layout/qt_screen_notification_detail" />
+    <fragment
+        android:id="@+id/notificationSuccessFragment"
+        android:name="com.example.blow_nexus.ui.notifications.NotificationSuccessFragment"
+        tools:layout="@layout/qt_screen_notification_sent">
+        <action android:id="@+id/action_notificationSuccessFragment_to_notificationHistoryFragment" app:destination="@id/notificationHistoryFragment" />
+        <action android:id="@+id/action_notificationSuccessFragment_to_notificationComposeFragment" app:destination="@id/notificationComposeFragment" />
+    </fragment>
     <fragment
         android:id="@+id/adminHomeFragment"
         android:name="com.example.blow_nexus.ui.admin.AdminHomeFragment"
@@ -91,3 +118,4 @@
         android:name="com.example.blow_nexus.ui.admin.TransferOwnershipFragment"
         tools:layout="@layout/fragment_placeholder" />
 </navigation>
+

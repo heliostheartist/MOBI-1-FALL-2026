@@ -1,0 +1,220 @@
+package com.example.blow_nexus.ui.admin
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.blow_nexus.core.network.ApiError
+import com.example.blow_nexus.core.network.ApiResult
+import com.example.blow_nexus.core.network.dto.CreateMemberRequest
+import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
+import com.example.blow_nexus.core.network.dto.MemberDetailDto
+import com.example.blow_nexus.core.network.dto.MemberItemDto
+import com.example.blow_nexus.core.network.dto.MemberPagination
+import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
+import com.example.blow_nexus.data.repository.MembersRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class MembersUiState(
+    val items: List<MemberItemDto> = emptyList(),
+    val pagination: MemberPagination = MemberPagination(page = 1, limit = 20, total = 0, totalPages = 1),
+    val loading: Boolean = false,
+    val error: ApiError? = null,
+    val query: String = "",
+    val departmentId: Int? = null,
+    val departmentName: String = "Tất cả ban",
+    val role: String? = null,
+    val status: String? = "active",
+    val departments: List<DepartmentSummaryDto> = emptyList(),
+    val selectedDetail: MemberDetailDto? = null,
+    val detailLoading: Boolean = false,
+    val detailError: ApiError? = null,
+    val saving: Boolean = false,
+)
+
+sealed interface MembersEvent {
+    data class MemberSaved(val member: MemberDetailDto, val isEdit: Boolean) : MembersEvent
+    data class Error(val error: ApiError) : MembersEvent
+}
+
+class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
+
+    private val _state = MutableStateFlow(MembersUiState())
+    val state: StateFlow<MembersUiState> = _state.asStateFlow()
+
+    private val _events = MutableSharedFlow<MembersEvent>(extraBufferCapacity = 4)
+    val events: SharedFlow<MembersEvent> = _events.asSharedFlow()
+
+    private var listJob: Job? = null
+    private var detailJob: Job? = null
+
+    fun loadDepartments() {
+        viewModelScope.launch {
+            when (val res = repo.listDepartments()) {
+                is ApiResult.Success -> _state.update { it.copy(departments = res.value) }
+                is ApiResult.Failure -> Unit
+            }
+        }
+    }
+
+    fun loadMembers(page: Int = _state.value.pagination.page, debounceMs: Long = 0L) {
+        listJob?.cancel()
+        listJob = viewModelScope.launch {
+            if (debounceMs > 0L) delay(debounceMs)
+            val s = _state.value
+            _state.update { it.copy(loading = true, error = null) }
+            when (val res = repo.listMembers(
+                page = page,
+                limit = s.pagination.limit,
+                query = s.query,
+                departmentId = s.departmentId,
+                role = s.role,
+                status = s.status,
+            )) {
+                is ApiResult.Success -> {
+                    val pag = res.value.pagination ?: MemberPagination(
+                        page = page,
+                        limit = s.pagination.limit,
+                        total = res.value.data.size,
+                        totalPages = 1,
+                    )
+                    _state.update {
+                        it.copy(
+                            items = res.value.data,
+                            pagination = pag.copy(totalPages = pag.totalPages.coerceAtLeast(1)),
+                            loading = false,
+                            error = null,
+                        )
+                    }
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(loading = false, error = res.error) }
+                }
+            }
+        }
+    }
+
+    fun setQuery(query: String) {
+        if (_state.value.query == query) return
+        _state.update { it.copy(query = query) }
+        loadMembers(page = 1, debounceMs = 300L)
+    }
+
+    fun setDepartmentFilter(id: Int?, name: String) {
+        _state.update { it.copy(departmentId = id, departmentName = name) }
+        loadMembers(page = 1)
+    }
+
+    fun setRoleFilter(role: String?) {
+        _state.update { it.copy(role = role) }
+        loadMembers(page = 1)
+    }
+
+    fun setStatusFilter(status: String?) {
+        _state.update { it.copy(status = status) }
+        loadMembers(page = 1)
+    }
+
+    fun nextPage() {
+        val pag = _state.value.pagination
+        if (pag.page < pag.totalPages) loadMembers(page = pag.page + 1)
+    }
+
+    fun prevPage() {
+        val pag = _state.value.pagination
+        if (pag.page > 1) loadMembers(page = pag.page - 1)
+    }
+
+    fun loadMemberDetail(id: Int) {
+        detailJob?.cancel()
+        detailJob = viewModelScope.launch {
+            _state.update { it.copy(detailLoading = true, detailError = null) }
+            when (val res = repo.getMember(id)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(selectedDetail = res.value, detailLoading = false, detailError = null)
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(detailLoading = false, detailError = res.error)
+                }
+            }
+        }
+    }
+
+    fun setSelectedDetail(detail: MemberDetailDto?) {
+        _state.update { it.copy(selectedDetail = detail, detailLoading = false, detailError = null) }
+    }
+
+    fun createMember(
+        fullName: String,
+        studentId: String,
+        email: String,
+        phone: String?,
+        password: String,
+        role: String,
+        departmentIds: List<Int>,
+    ) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            val req = CreateMemberRequest(
+                fullName = fullName,
+                email = email,
+                studentId = studentId,
+                phone = phone?.takeIf { it.isNotBlank() },
+                password = password,
+                role = role,
+                departmentIds = departmentIds,
+            )
+            when (val res = repo.createMember(req)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false, selectedDetail = res.value) }
+                    loadMembers(page = 1)
+                    loadDepartments()
+                    _events.tryEmit(MembersEvent.MemberSaved(res.value, isEdit = false))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun updateMember(
+        id: Int,
+        fullName: String,
+        studentId: String,
+        email: String,
+        phone: String?,
+    ) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            val req = UpdateMemberRequest(
+                fullName = fullName,
+                email = email,
+                studentId = studentId,
+                phone = phone?.takeIf { it.isNotBlank() },
+            )
+            when (val res = repo.updateMember(id, req)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false, selectedDetail = res.value) }
+                    loadMembers()
+                    _events.tryEmit(MembersEvent.MemberSaved(res.value, isEdit = true))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+}
+
