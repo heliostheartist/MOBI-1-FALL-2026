@@ -13,6 +13,11 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.blow_nexus.core.di.appContainer
+import com.example.blow_nexus.core.ui.launchWhenStarted
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 private data class Member(
     val id: Int,
@@ -75,6 +80,9 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
+        }
+        launchWhenStarted {
+            appContainer.session.events.collect { NexusActivity.restartToAuth(this@MainActivity, it) }
         }
         showTeams()
     }
@@ -270,8 +278,33 @@ class MainActivity : AppCompatActivity() {
         updateBottomNav(R.id.nav_profile)
         val view = layoutInflater.inflate(R.layout.qt_screen_admin_account, container, false)
         container.removeAllViews(); container.addView(view)
+
+        appContainer.session.user.value?.let { user ->
+            val initials = user.fullName.trim().split(Regex("\\s+"))
+                .takeLast(2).mapNotNull { it.firstOrNull()?.uppercaseChar()?.toString() }
+                .joinToString("").ifBlank { "BN" }
+            view.findViewById<TextView>(R.id.admin_avatar).text = initials
+            view.findViewById<TextView>(R.id.admin_role_label).text =
+                if (user.role == "owner") "CHỦ NHIỆM HIỆN TẠI" else "BAN ĐIỀU HÀNH"
+            view.findViewById<TextView>(R.id.admin_name).text = user.fullName
+            view.findViewById<TextView>(R.id.admin_email).text = user.email
+        }
+
         view.findViewById<Button>(R.id.open_locked_account).setOnClickListener { showLockedAccount() }
         view.findViewById<Button>(R.id.open_chair_transfer).setOnClickListener { showChairTransfer() }
+        view.findViewById<Button>(R.id.btn_admin_logout).setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.logout_title)
+                .setMessage(R.string.logout_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.logout) { _, _ ->
+                    lifecycleScope.launch {
+                        appContainer.authRepository.logout()
+                        NexusActivity.restartToAuth(this@MainActivity)
+                    }
+                }
+                .show()
+        }
     }
 
     private fun showLockedAccount() {

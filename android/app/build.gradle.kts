@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.example.blow_nexus"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
