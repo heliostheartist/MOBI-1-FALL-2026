@@ -1,0 +1,46 @@
+package com.example.blow_nexus.data.repository
+
+import com.example.blow_nexus.core.network.ApiCaller
+import com.example.blow_nexus.core.network.ApiResult
+import com.example.blow_nexus.core.network.api.MembersApi
+import com.example.blow_nexus.core.network.dto.CreateMemberRequest
+import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
+import com.example.blow_nexus.core.network.dto.MemberDetailDto
+import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
+import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
+
+class MembersRepository(
+    private val api: MembersApi,
+    private val caller: ApiCaller,
+) {
+    suspend fun listMembers(
+        page: Int = 1,
+        limit: Int = 20,
+        query: String? = null,
+        departmentId: Int? = null,
+        role: String? = null,
+        status: String? = null,
+    ): ApiResult<MembersPagedEnvelope> = caller.call {
+        api.listMembers(
+            page = page,
+            limit = limit,
+            query = query?.trim()?.takeIf { it.isNotEmpty() },
+            departmentId = departmentId,
+            role = role,
+            status = status,
+        )
+    }
+
+    suspend fun getMember(id: Int): ApiResult<MemberDetailDto> =
+        caller.call { api.getMember(id).data }
+
+    suspend fun createMember(request: CreateMemberRequest): ApiResult<MemberDetailDto> =
+        caller.call { api.createMember(request).data }
+
+    suspend fun updateMember(id: Int, request: UpdateMemberRequest): ApiResult<MemberDetailDto> =
+        caller.call { api.updateMember(id, request).data }
+
+    suspend fun listDepartments(): ApiResult<List<DepartmentSummaryDto>> =
+        caller.call { api.listDepartments().data }
+}
+

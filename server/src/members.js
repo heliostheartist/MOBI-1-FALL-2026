@@ -1,8 +1,11 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 
 const ROLES = new Set(['owner', 'exec', 'member']);
 const STATUSES = new Set(['pending', 'active', 'left', 'locked']);
 const DB_ROLES = { owner: 'CHU_NHIEM', exec: 'BDH', member: 'THANH_VIEN' };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^(0|\+84)\d{8,10}$/;
 
 function badRequest(res, message, details = {}) {
   return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message, details } });
@@ -127,6 +130,186 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
     if (!result.rowCount) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy thành viên' } });
     const { registered, attended, ...member } = result.rows[0];
     res.json({ data: { ...member, attendance_summary: { registered, attended } } });
+  }));
+
+  async function fetchMemberDetail(client, id) {
+    const result = await client.query(
+      `SELECT u.id, u.full_name, u.mssv AS student_id, u.email, u.phone, u.avatar_url,
+              CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
+              u.status, u.created_at,
+              COALESCE(d.departments, '[]'::json) AS departments,
+              COALESCE(a.registered, 0)::int AS registered,
+              COALESCE(a.attended, 0)::int AS attended
+       FROM users u
+       LEFT JOIN LATERAL (
+         SELECT json_agg(json_build_object('id', x.id, 'name', x.name, 'position', x.position)
+                         ORDER BY x.name) AS departments
+         FROM (SELECT dep.id, dep.name, ud.position
+               FROM department_members ud JOIN departments dep ON dep.id = ud.department_id
+               WHERE ud.user_id = u.id) x
+       ) d ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT (SELECT COUNT(DISTINCT r.event_id) FROM event_registrations r WHERE r.user_id = u.id AND r.status = 'registered') AS registered,
+                (SELECT COUNT(DISTINCT at.event_id) FROM event_registrations at WHERE at.user_id = u.id AND at.checked_in_at IS NOT NULL) AS attended
+       ) a ON TRUE
+       WHERE u.id = $1`, [id]
+    );
+    if (!result.rowCount) return null;
+    const { registered, attended, ...member } = result.rows[0];
+    return { ...member, attendance_summary: { registered, attended } };
+  }
+
+  router.post('/', auth, admin, asyncRoute(async (req, res) => {
+    const body = req.body ?? {};
+    const fullName = String(body.full_name ?? '').trim();
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const studentId = String(body.student_id ?? '').trim();
+    const phoneRaw = body.phone === undefined || body.phone === null ? '' : String(body.phone).trim();
+    const phone = phoneRaw.length > 0 ? phoneRaw : null;
+    const password = String(body.password ?? '');
+    const role = body.role === undefined || body.role === null || body.role === '' ? 'member' : String(body.role);
+    const deptIdsRaw = Array.isArray(body.department_ids) ? body.department_ids : [];
+
+    if (!fullName || fullName.length > 120) return badRequest(res, 'Họ tên không hợp lệ', { full_name: 'Bắt buộc (tối đa 120 ký tự)' });
+    if (!email || !EMAIL_RE.test(email)) return badRequest(res, 'Email không hợp lệ', { email: 'Email không đúng định dạng' });
+    if (!studentId || studentId.length > 30) return badRequest(res, 'MSSV không hợp lệ', { student_id: 'Bắt buộc (tối đa 30 ký tự)' });
+    if (phone && !PHONE_RE.test(phone)) return badRequest(res, 'Số điện thoại không hợp lệ', { phone: 'Bắt đầu bằng 0 hoặc +84' });
+    if (password.length < 8 || password.length > 72) return badRequest(res, 'Mật khẩu phải từ 8 đến 72 ký tự', { password: 'Tối thiểu 8 ký tự' });
+    if (!ROLES.has(role)) return badRequest(res, 'Vai trò không hợp lệ', { role: 'Giá trị không được hỗ trợ' });
+
+    const deptIds = [...new Set(deptIdsRaw.map((v) => parsePositiveInt(v, null)).filter(Boolean))];
+    if (deptIds.length !== deptIdsRaw.length && deptIdsRaw.some((v) => !parsePositiveInt(v, null))) {
+      return badRequest(res, 'department_ids không hợp lệ');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const dupEmail = await client.query('SELECT 1 FROM users WHERE lower(email) = $1 LIMIT 1', [email]);
+      if (dupEmail.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: { code: 'EMAIL_EXISTS', message: 'Email này đã tồn tại trong hệ thống' } });
+      }
+      const dupMssv = await client.query('SELECT 1 FROM users WHERE mssv = $1 LIMIT 1', [studentId]);
+      if (dupMssv.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: { code: 'STUDENT_ID_EXISTS', message: 'Mã số sinh viên này đã tồn tại' } });
+      }
+
+      const inserted = await client.query(
+        `INSERT INTO users (mssv, full_name, email, password_hash, phone, role, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active')
+         RETURNING id`,
+        [studentId, fullName, email, passwordHash, phone, DB_ROLES[role]]
+      );
+      const userId = inserted.rows[0].id;
+
+      for (const depId of deptIds) {
+        const depExists = await client.query('SELECT 1 FROM departments WHERE id = $1', [depId]);
+        if (!depExists.rowCount) {
+          await client.query('ROLLBACK');
+          return badRequest(res, `Không tìm thấy ban id=${depId}`);
+        }
+        await client.query(
+          `INSERT INTO department_members (department_id, user_id, position)
+           VALUES ($1, $2, 'THANH_VIEN')
+           ON CONFLICT DO NOTHING`,
+          [depId, userId]
+        );
+      }
+
+      const detail = await fetchMemberDetail(client, userId);
+      await client.query('COMMIT');
+      return res.status(201).json({ data: detail });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      if (err?.code === '23505') {
+        const detail = String(err.detail ?? '').toLowerCase();
+        if (detail.includes('email')) {
+          return res.status(409).json({ error: { code: 'EMAIL_EXISTS', message: 'Email này đã tồn tại trong hệ thống' } });
+        }
+        if (detail.includes('mssv')) {
+          return res.status(409).json({ error: { code: 'STUDENT_ID_EXISTS', message: 'Mã số sinh viên này đã tồn tại' } });
+        }
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  }));
+
+  router.put('/:id', auth, admin, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id, null);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+
+    const body = req.body ?? {};
+    const updates = [];
+    const values = [];
+    const add = (value) => { values.push(value); return `$${values.length}`; };
+
+    if (body.full_name !== undefined) {
+      const fullName = String(body.full_name ?? '').trim();
+      if (!fullName || fullName.length > 120) return badRequest(res, 'Họ tên không hợp lệ', { full_name: 'Bắt buộc (tối đa 120 ký tự)' });
+      updates.push(`full_name = ${add(fullName)}`);
+    }
+    let emailCheck = null;
+    if (body.email !== undefined) {
+      const email = String(body.email ?? '').trim().toLowerCase();
+      if (!email || !EMAIL_RE.test(email)) return badRequest(res, 'Email không hợp lệ', { email: 'Email không đúng định dạng' });
+      emailCheck = email;
+      updates.push(`email = ${add(email)}`);
+    }
+    let mssvCheck = null;
+    if (body.student_id !== undefined) {
+      const studentId = String(body.student_id ?? '').trim();
+      if (!studentId || studentId.length > 30) return badRequest(res, 'MSSV không hợp lệ', { student_id: 'Bắt buộc (tối đa 30 ký tự)' });
+      mssvCheck = studentId;
+      updates.push(`mssv = ${add(studentId)}`);
+    }
+    if (body.phone !== undefined) {
+      const phoneRaw = body.phone === null ? '' : String(body.phone).trim();
+      const phone = phoneRaw.length > 0 ? phoneRaw : null;
+      if (phone && !PHONE_RE.test(phone)) return badRequest(res, 'Số điện thoại không hợp lệ', { phone: 'Bắt đầu bằng 0 hoặc +84' });
+      updates.push(`phone = ${add(phone)}`);
+    }
+    if (updates.length === 0) return badRequest(res, 'Không có trường nào để cập nhật');
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT id FROM users WHERE id = $1', [id]);
+      if (!existing.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy thành viên' } });
+      }
+      if (emailCheck) {
+        const dup = await client.query('SELECT 1 FROM users WHERE lower(email) = $1 AND id <> $2 LIMIT 1', [emailCheck, id]);
+        if (dup.rowCount) {
+          await client.query('ROLLBACK');
+          return res.status(409).json({ error: { code: 'EMAIL_EXISTS', message: 'Email này đã tồn tại trong hệ thống' } });
+        }
+      }
+      if (mssvCheck) {
+        const dup = await client.query('SELECT 1 FROM users WHERE mssv = $1 AND id <> $2 LIMIT 1', [mssvCheck, id]);
+        if (dup.rowCount) {
+          await client.query('ROLLBACK');
+          return res.status(409).json({ error: { code: 'STUDENT_ID_EXISTS', message: 'Mã số sinh viên này đã tồn tại' } });
+        }
+      }
+
+      updates.push('updated_at = now()');
+      const idParam = add(id);
+      await client.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ${idParam}`, values);
+      const detail = await fetchMemberDetail(client, id);
+      await client.query('COMMIT');
+      return res.json({ data: detail });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
   }));
 
   router.use((error, req, res, next) => {

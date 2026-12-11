@@ -1,38 +1,33 @@
 package com.example.blow_nexus
 
+import android.content.Context
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.InputMethodManager
-import android.content.Context
 import android.widget.*
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.blow_nexus.core.di.appContainer
+import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.ui.launchWhenStarted
+import com.example.blow_nexus.core.ui.toMessage
+import com.example.blow_nexus.ui.admin.MembersEvent
+import com.example.blow_nexus.ui.admin.MembersUiState
+import com.example.blow_nexus.ui.admin.MembersViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
-private data class Member(
-    val id: Int,
-    var name: String,
-    var studentId: String,
-    var email: String,
-    var phone: String,
-    var department: String,
-    var role: String,
-    var status: String = "active",
-    var registered: Int = 8,
-    var attended: Int = 6
-)
-
 private data class ClubTeam(
+    val id: Int?,
     var name: String,
     var description: String,
     val members: MutableList<String>,
@@ -42,31 +37,26 @@ private data class ClubTeam(
 )
 
 class MainActivity : AppCompatActivity() {
-    private val teams = mutableListOf(
-        ClubTeam("Ban Truyền thông", "Trưởng ban: Nguyễn Minh Thư", mutableListOf("Trần Huỳnh Long", "Phạm Đăng Hoàng Thiên"), 48, "Nguyễn Minh Thư"),
-        ClubTeam("Ban Kỹ thuật", "Trưởng ban: Phạm Đăng Hoàng Thiên", mutableListOf("Phạm Đăng Hoàng Thiên", "Trần Thành Đạt"), 36, "Phạm Đăng Hoàng Thiên"),
-        ClubTeam("Ban Hậu cần", "Trưởng ban: Lê Hoàng Nam", mutableListOf("Hồ Ngọc Vân Anh"), 16, "Lê Hoàng Nam"),
-        ClubTeam("Ban Sự kiện", "Trưởng ban: Trần Nguyễn Phương Vy", mutableListOf("Trần Nguyễn Phương Vy"), 28, "Trần Nguyễn Phương Vy")
-    )
-    private val members = mutableListOf(
-        Member(1, "Trần Huỳnh Long", "2403700010", "long@example.com", "0901234567", "Truyền thông", "Thành viên", registered = 8, attended = 6),
-        Member(2, "Phạm Đăng Hoàng Thiên", "2403700151", "thien@example.com", "0912345678", "Kỹ thuật", "Trưởng ban", registered = 12, attended = 10),
-        Member(3, "Hồ Ngọc Vân Anh", "2403700192", "vananh@example.com", "0987654321", "Hậu cần", "Ban điều hành", registered = 10, attended = 9),
-        Member(4, "Trần Nguyễn Phương Vy", "2403700319", "vy@example.com", "0934567890", "Sự kiện", "Ban điều hành", registered = 7, attended = 7),
-        Member(5, "Trần Thành Đạt", "2403700251", "dat@example.com", "0905678123", "Kỹ thuật", "Thành viên", registered = 6, attended = 4)
+    private val membersVm: MembersViewModel by viewModels {
+        viewModelFactory { initializer { MembersViewModel(appContainer.membersRepository) } }
+    }
+
+    private val fallbackTeams = mutableListOf(
+        ClubTeam(null, "Ban Truyền thông", "Trưởng ban: Nguyễn Minh Thư", mutableListOf("Trần Huỳnh Long", "Phạm Đăng Hoàng Thiên"), 48, "Nguyễn Minh Thư"),
+        ClubTeam(null, "Ban Kỹ thuật", "Trưởng ban: Phạm Đăng Hoàng Thiên", mutableListOf("Phạm Đăng Hoàng Thiên", "Trần Thành Đạt"), 36, "Phạm Đăng Hoàng Thiên"),
+        ClubTeam(null, "Ban Hậu cần", "Trưởng ban: Lê Hoàng Nam", mutableListOf("Hồ Ngọc Vân Anh"), 16, "Lê Hoàng Nam"),
+        ClubTeam(null, "Ban Sự kiện", "Trưởng ban: Trần Nguyễn Phương Vy", mutableListOf("Trần Nguyễn Phương Vy"), 28, "Trần Nguyễn Phương Vy")
     )
     private lateinit var container: FrameLayout
     private lateinit var bottomNav: View
-    private var selectedMember: Member? = null
     private var selectedTeam: ClubTeam? = null
-    private var editing = false
-    private var query = ""
-    private var departmentFilter = "Tất cả ban"
-    private var roleFilter = "Tất cả vai trò"
-    private var statusFilter = "active"
-    private var departmentChip = "Tất cả ban"
-    private var roleChip = "Vai trò"
-    private var statusChip = "Hoạt động"
+    private var activeScreen: String = "teams"
+    private var memberListView: View? = null
+    private var memberDetailView: View? = null
+    private var memberFormView: View? = null
+    private var teamsView: View? = null
+    private var teamDetailView: View? = null
+    private var editingMemberId: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,17 +74,74 @@ class MainActivity : AppCompatActivity() {
         launchWhenStarted {
             appContainer.session.events.collect { NexusActivity.restartToAuth(this@MainActivity, it) }
         }
+        launchWhenStarted {
+            membersVm.state.collect { state ->
+                when (activeScreen) {
+                    "teams" -> teamsView?.let { renderTeams(it, state) }
+                    "team_detail" -> teamDetailView?.let { v -> selectedTeam?.let { renderTeamDetailMembers(v, it, state) } }
+                    "members" -> memberListView?.let { renderMembers(it, state) }
+                    "detail" -> memberDetailView?.let { renderMemberDetail(it, state) }
+                    "form" -> memberFormView?.let { renderFormState(it, state) }
+                }
+            }
+        }
+        launchWhenStarted {
+            membersVm.events.collect { event ->
+                when (event) {
+                    is MembersEvent.MemberSaved -> {
+                        memberFormView?.let { v ->
+                            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                                .hideSoftInputFromWindow(v.windowToken, 0)
+                        }
+                        Toast.makeText(
+                            this@MainActivity,
+                            if (event.isEdit) "Đã cập nhật thành viên" else "Đã thêm thành viên",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        if (event.isEdit) showDetail(event.member.id) else showList()
+                    }
+                    is MembersEvent.Error -> {
+                        Toast.makeText(this@MainActivity, event.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+        membersVm.loadDepartments()
+        membersVm.loadMembers(page = 1)
         showTeams()
     }
 
+    private fun currentTeams(state: MembersUiState): List<ClubTeam> {
+        if (state.departments.isEmpty()) return fallbackTeams
+        return state.departments.map { d ->
+            ClubTeam(
+                id = d.id,
+                name = d.name,
+                description = d.description?.takeIf { it.isNotBlank() } ?: "Ban chuyên môn Blow Nexus",
+                members = mutableListOf(),
+                memberCount = d.memberCount,
+                leader = "",
+            )
+        }
+    }
+
     private fun showTeams() {
+        activeScreen = "teams"
+        memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_teams)
         val view = layoutInflater.inflate(R.layout.qt_screen_teams, container, false)
+        teamsView = view
         container.removeAllViews(); container.addView(view)
-        val addTeam = view.findViewById<TextView>(R.id.add_team)
-        addTeam.setOnClickListener { showTeamForm(null) }
-        view.findViewById<TextView>(R.id.team_count).text = "128 thành viên · 4 ban chuyên môn"
+        view.findViewById<TextView>(R.id.add_team).setOnClickListener { showTeamForm(null) }
+        renderTeams(view, membersVm.state.value)
+        membersVm.loadDepartments()
+    }
+
+    private fun renderTeams(view: View, state: MembersUiState) {
+        val teams = currentTeams(state)
+        val totalMembers = if (state.pagination.total > 0) state.pagination.total else teams.sumOf { it.memberCount }
+        view.findViewById<TextView>(R.id.team_count).text = "$totalMembers thành viên · ${teams.size} ban chuyên môn"
         val list = view.findViewById<LinearLayout>(R.id.team_list)
         list.removeAllViews()
         teams.forEach { team ->
@@ -108,6 +155,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTeamForm(team: ClubTeam?) {
+        activeScreen = "team_form"
+        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_team_form, container, false)
         container.removeAllViews(); container.addView(view)
@@ -119,15 +168,18 @@ class MainActivity : AppCompatActivity() {
             val name = view.findViewById<EditText>(R.id.team_form_name).text.toString().trim()
             val description = view.findViewById<EditText>(R.id.team_form_description).text.toString().trim()
             if (name.isBlank()) { view.findViewById<EditText>(R.id.team_form_name).error = "Nhập tên ban"; return@setOnClickListener }
-            if (team == null) teams.add(ClubTeam("Ban $name", description, mutableListOf(), 0, "Chưa có Trưởng ban")) else { team.name = "Ban $name"; team.description = description }
+            if (team == null) fallbackTeams.add(ClubTeam(null, "Ban $name", description, mutableListOf(), 0, "Chưa có Trưởng ban")) else { team.name = "Ban $name"; team.description = description }
             Toast.makeText(this, if (team == null) "Đã tạo ban" else "Đã cập nhật ban", Toast.LENGTH_SHORT).show()
             showTeams()
         }
     }
 
     private fun showTeamDetail(team: ClubTeam) {
+        activeScreen = "team_detail"
+        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_team_detail, container, false)
+        teamDetailView = view
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.team_detail_back).setOnClickListener { showTeams() }
         view.findViewById<TextView>(R.id.team_detail_name).text = team.name
@@ -135,12 +187,43 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.edit_team).setOnClickListener { showTeamForm(team) }
         view.findViewById<TextView>(R.id.assign_member).setOnClickListener { showTeamMembers(team) }
         view.findViewById<Button>(R.id.open_team_member_list).setOnClickListener {
-            departmentFilter = team.name.removePrefix("Ban ")
-            departmentChip = departmentFilter
+            membersVm.setDepartmentFilter(team.id, if (team.id != null) team.name else "Tất cả ban")
             showList()
         }
+        if (team.id != null) {
+            membersVm.setDepartmentFilter(team.id, team.name)
+        }
+        renderTeamDetailMembers(view, team, membersVm.state.value)
+    }
+
+    private fun positionLabel(position: String?) = when (position?.uppercase()) {
+        "TRUONG_BAN", "LEADER" -> "Trưởng ban"
+        "PHO_BAN", "DEPUTY" -> "Phó ban"
+        else -> "Thành viên"
+    }
+
+    private fun renderTeamDetailMembers(view: View, team: ClubTeam, state: MembersUiState) {
         val list = view.findViewById<LinearLayout>(R.id.team_detail_members)
         list.removeAllViews()
+        if (team.id != null) {
+            if (state.loading && state.items.isEmpty()) {
+                list.addView(TextView(this).apply { text = "Đang tải thành viên..."; setTextColor(getColor(R.color.muted)); setPadding(4, 16, 4, 16) })
+                return
+            }
+            if (state.items.isEmpty()) {
+                list.addView(TextView(this).apply { text = "Ban chưa có thành viên"; setTextColor(getColor(R.color.muted)); setPadding(4, 16, 4, 16) })
+                return
+            }
+            state.items.forEach { member ->
+                val row = layoutInflater.inflate(R.layout.qt_item_team_member, list, false)
+                val pos = member.departments.orEmpty().firstOrNull { it.id == team.id }?.position
+                row.findViewById<TextView>(R.id.team_member_name).text = member.fullName
+                row.findViewById<TextView>(R.id.team_member_role).text = team.roles[member.fullName] ?: positionLabel(pos)
+                row.setOnClickListener { chooseTeamRole(team, member.fullName) }
+                list.addView(row)
+            }
+            return
+        }
         if (team.members.isEmpty()) list.addView(TextView(this).apply { text = "Ban chưa có thành viên"; setTextColor(getColor(R.color.muted)); setPadding(4, 16, 4, 16) })
         team.members.forEach { name ->
             val row = layoutInflater.inflate(R.layout.qt_item_team_member, list, false)
@@ -152,21 +235,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTeamMembers(team: ClubTeam) {
+        activeScreen = "team_members"
+        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_team_members, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.team_members_back).setOnClickListener { showTeamDetail(team) }
         view.findViewById<TextView>(R.id.team_members_title).text = "Thành viên · ${team.name}"
         val list = view.findViewById<LinearLayout>(R.id.assignable_member_list)
-        members.forEach { member ->
+        membersVm.state.value.items.forEach { member ->
             val row = layoutInflater.inflate(R.layout.qt_item_assignable_member, list, false)
-            row.findViewById<TextView>(R.id.assignable_name).text = member.name
-            row.findViewById<TextView>(R.id.assignable_meta).text = "${member.studentId} · ${member.department}"
+            val deptNames = member.departments.orEmpty().joinToString(", ") { it.name }.ifBlank { "Chưa phân ban" }
+            row.findViewById<TextView>(R.id.assignable_name).text = member.fullName
+            row.findViewById<TextView>(R.id.assignable_meta).text = "${member.studentId.orEmpty()} · $deptNames"
             val check = row.findViewById<CheckBox>(R.id.assignable_check)
-            check.isChecked = team.members.contains(member.name)
+            check.isChecked = team.members.contains(member.fullName)
             check.setOnCheckedChangeListener { _, checked ->
-            if (checked && !team.members.contains(member.name)) { team.members.add(member.name); team.roles[member.name] = "Thành viên" }
-                if (!checked) team.members.remove(member.name)
+                if (checked && !team.members.contains(member.fullName)) { team.members.add(member.fullName); team.roles[member.fullName] = "Thành viên" }
+                if (!checked) team.members.remove(member.fullName)
             }
             row.setOnClickListener { check.isChecked = !check.isChecked }
             list.addView(row)
@@ -193,68 +279,119 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showList() {
+        activeScreen = "members"
+        teamsView = null; teamDetailView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_teams)
         val view = layoutInflater.inflate(R.layout.qt_screen_members, container, false)
+        memberListView = view
         container.removeAllViews()
         container.addView(view)
         view.findViewById<TextView>(R.id.member_list_back).setOnClickListener {
             selectedTeam?.let { showTeamDetail(it) } ?: showTeams()
         }
         view.findViewById<TextView>(R.id.add_member).setOnClickListener { showForm(null) }
-        view.findViewById<TextView>(R.id.member_count).text = "128 thành viên"
         view.findViewById<TextView>(R.id.member_section_title).text = "Danh sách thành viên"
-        view.findViewById<TextView>(R.id.filter_department).apply {
-            text = "$departmentChip⌄"
-            setOnClickListener { chooseFilter("Ban", listOf("Tất cả ban", "Truyền thông", "Kỹ thuật", "Hậu cần", "Sự kiện")) { value -> departmentFilter = value; departmentChip = if (value == "Tất cả ban") value else value; showList() } }
+        view.findViewById<TextView>(R.id.filter_department).setOnClickListener {
+            val depts = membersVm.state.value.departments
+            val labels = listOf("Tất cả ban") + depts.map { it.name }
+            chooseFilter("Ban", labels) { idx ->
+                if (idx == 0) membersVm.setDepartmentFilter(null, "Tất cả ban")
+                else membersVm.setDepartmentFilter(depts[idx - 1].id, depts[idx - 1].name)
+            }
         }
-        view.findViewById<TextView>(R.id.filter_role).apply {
-            text = "$roleChip⌄"
-            setOnClickListener { chooseFilter("Vai trò", listOf("Tất cả vai trò", "Thành viên", "Trưởng ban", "Ban điều hành")) { value -> roleFilter = value; roleChip = if (value == "Tất cả vai trò") "Vai trò" else value; showList() } }
+        view.findViewById<TextView>(R.id.filter_role).setOnClickListener {
+            val labels = listOf("Tất cả vai trò", "Thành viên", "Ban điều hành", "Chủ nhiệm")
+            val values = listOf(null, "member", "exec", "owner")
+            chooseFilter("Vai trò", labels) { idx -> membersVm.setRoleFilter(values[idx]) }
         }
-        view.findViewById<TextView>(R.id.filter_status).apply {
-            text = "$statusChip⌄"
-            setOnClickListener { chooseFilter("Trạng thái", listOf("active", "pending", "left", "locked")) { value -> statusFilter = value; statusChip = statusLabel(value); showList() } }
+        view.findViewById<TextView>(R.id.filter_status).setOnClickListener {
+            val labels = listOf("Tất cả trạng thái", "Hoạt động", "Chờ duyệt", "Đã rời", "Bị khóa")
+            val values = listOf(null, "active", "pending", "left", "locked")
+            chooseFilter("Trạng thái", labels) { idx -> membersVm.setStatusFilter(values[idx]) }
+        }
+        view.findViewById<TextView>(R.id.pagination).setOnClickListener {
+            val pag = membersVm.state.value.pagination
+            if (pag.totalPages <= 1) return@setOnClickListener
+            val options = mutableListOf<Pair<String, () -> Unit>>()
+            if (pag.page > 1) options.add("‹ Trang trước (${pag.page - 1})" to { membersVm.prevPage() })
+            if (pag.page < pag.totalPages) options.add("Trang sau (${pag.page + 1}) ›" to { membersVm.nextPage() })
+            if (options.isNotEmpty()) {
+                chooseFilter("Chuyển trang", options.map { it.first }) { idx -> options[idx].second() }
+            }
         }
         view.findViewById<EditText>(R.id.search_members).apply {
-            setText(query)
+            setText(membersVm.state.value.query)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { query = s?.toString().orEmpty(); renderMembers(view) }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    membersVm.setQuery(s?.toString().orEmpty())
+                }
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
-        renderMembers(view)
+        renderMembers(view, membersVm.state.value)
+        membersVm.loadMembers()
     }
 
-    private fun renderMembers(screen: View) {
+    private fun renderMembers(screen: View, state: MembersUiState) {
+        screen.findViewById<TextView>(R.id.filter_department).text = "${state.departmentName}⌄"
+        screen.findViewById<TextView>(R.id.filter_role).text =
+            "${state.role?.let { roleLabel(it) } ?: "Vai trò"}⌄"
+        screen.findViewById<TextView>(R.id.filter_status).text =
+            "${state.status?.let { statusLabel(it) } ?: "Tất cả"}⌄"
+
+        val pag = state.pagination
+        val statusSuffix = state.status?.let { statusLabel(it).lowercase() } ?: "trong CLB"
+        screen.findViewById<TextView>(R.id.member_count).text = "${pag.total} thành viên $statusSuffix"
+        screen.findViewById<TextView>(R.id.pagination).text =
+            "Đang hiển thị ${state.items.size} / ${pag.total}    ‹  Trang ${pag.page}/${pag.totalPages}  ›"
+
         val list = screen.findViewById<LinearLayout>(R.id.member_list)
         list.removeAllViews()
-        val filtered = members.filter { member ->
-            (member.name.contains(query, true) || member.studentId.contains(query, true)) &&
-                (departmentFilter == "Tất cả ban" || member.department == departmentFilter) &&
-                (roleFilter == "Tất cả vai trò" || member.role == roleFilter) && member.status == statusFilter
-        }
-        screen.findViewById<TextView>(R.id.member_count).text = "${128 + (members.size - 5)} thành viên đang hoạt động"
-        val total = if (query.isBlank() && departmentFilter == "Tất cả ban" && roleFilter == "Tất cả vai trò" && statusFilter == "active") 128 + (members.size - 5) else filtered.size
-        screen.findViewById<TextView>(R.id.pagination).text = "Đang hiển thị ${filtered.size} / $total    ‹  Trang 1  ›"
-        if (filtered.isEmpty()) {
-            val empty = TextView(this).apply { text = "Không tìm thấy thành viên phù hợp"; setTextColor(getColor(R.color.muted)); textSize = 14f; setPadding(8, 22, 8, 22) }
-            list.addView(empty)
+
+        if (state.loading && state.items.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "Đang tải danh sách thành viên..."
+                setTextColor(getColor(R.color.muted)); textSize = 14f; setPadding(8, 22, 8, 22)
+            })
             return
         }
-        filtered.forEach { member ->
+
+        if (state.error != null && state.items.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = state.error.toMessage(this@MainActivity)
+                setTextColor(getColor(R.color.danger)); textSize = 14f; setPadding(8, 22, 8, 12)
+            })
+            list.addView(Button(this).apply {
+                text = "Thử lại"
+                isAllCaps = false
+                setOnClickListener { membersVm.loadMembers() }
+            })
+            return
+        }
+
+        if (state.items.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "Không tìm thấy thành viên phù hợp"
+                setTextColor(getColor(R.color.muted)); textSize = 14f; setPadding(8, 22, 8, 22)
+            })
+            return
+        }
+
+        state.items.forEach { member ->
             val card = layoutInflater.inflate(R.layout.qt_item_member, list, false)
-            card.findViewById<TextView>(R.id.item_name).text = member.name
-            card.findViewById<TextView>(R.id.item_meta).text = "${member.studentId} · ${member.department}"
-            card.findViewById<TextView>(R.id.item_role).text = "${member.role}   →"
-            card.setOnClickListener { selectedMember = member; showDetail(member) }
+            val deptNames = member.departments.orEmpty().joinToString(", ") { it.name }.ifBlank { "Chưa phân ban" }
+            card.findViewById<TextView>(R.id.item_name).text = member.fullName
+            card.findViewById<TextView>(R.id.item_meta).text = "${member.studentId.orEmpty()} · $deptNames"
+            card.findViewById<TextView>(R.id.item_role).text = "${roleLabel(member.role)}   →"
+            card.setOnClickListener { showDetail(member.id) }
             list.addView(card)
         }
     }
 
-    private fun chooseFilter(title: String, options: List<String>, selected: (String) -> Unit) {
-        AlertDialog.Builder(this).setTitle(title).setItems(options.toTypedArray()) { _, which -> selected(options[which]) }.show()
+    private fun chooseFilter(title: String, options: List<String>, selected: (Int) -> Unit) {
+        AlertDialog.Builder(this).setTitle(title).setItems(options.toTypedArray()) { _, which -> selected(which) }.show()
     }
 
     private fun updateBottomNav(activeId: Int) {
@@ -274,6 +411,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAdminAccount() {
+        activeScreen = "admin_account"
+        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_profile)
         val view = layoutInflater.inflate(R.layout.qt_screen_admin_account, container, false)
@@ -308,6 +447,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showLockedAccount() {
+        activeScreen = "locked_account"
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_locked_account, container, false)
         container.removeAllViews(); container.addView(view)
@@ -316,6 +456,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showChairTransfer() {
+        activeScreen = "chair_transfer"
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer, container, false)
         container.removeAllViews(); container.addView(view)
@@ -324,33 +465,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTransferConfirmation() {
+        activeScreen = "transfer_confirmation"
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer_confirmation, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.transfer_confirmation_back).setOnClickListener { showChairTransfer() }
     }
 
-    private fun showRolePermission(member: Member) {
+    private fun showRolePermission(member: MemberDetailDto) {
+        activeScreen = "role_permission"
+        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_role_permission, container, false)
         container.removeAllViews(); container.addView(view)
-        view.findViewById<TextView>(R.id.role_permission_back).setOnClickListener { showDetail(member) }
-        view.findViewById<TextView>(R.id.role_permission_member).text = "${member.name} · ${member.studentId} · Ban ${member.department}"
+        val deptNames = member.departments.orEmpty().joinToString(", ") { it.name }.ifBlank { "Chưa phân ban" }
+        view.findViewById<TextView>(R.id.role_permission_back).setOnClickListener { showDetail(member.id) }
+        view.findViewById<TextView>(R.id.role_permission_member).text = "${member.fullName} · ${member.studentId.orEmpty()} · $deptNames"
         val roleId = when (member.role) {
-            "Trưởng ban" -> R.id.role_lead
-            "Ban điều hành" -> R.id.role_board
+            "owner" -> R.id.role_board
+            "exec" -> R.id.role_board
             else -> R.id.role_member
         }
         view.findViewById<RadioGroup>(R.id.system_role_choices).check(roleId)
         view.findViewById<Button>(R.id.save_system_role).setOnClickListener {
-            member.role = when (view.findViewById<RadioGroup>(R.id.system_role_choices).checkedRadioButtonId) {
-                R.id.role_lead -> "Trưởng ban"
-                R.id.role_board -> "Ban điều hành"
-                else -> "Thành viên"
-            }
-            Toast.makeText(this, "Đã cập nhật phân quyền", Toast.LENGTH_SHORT).show()
-            showDetail(member)
+            Toast.makeText(this, "Phân quyền hệ thống sẽ nối API ở T8", Toast.LENGTH_SHORT).show()
+            showDetail(member.id)
         }
+    }
+
+    private fun roleLabel(role: String) = when (role) {
+        "owner" -> "Chủ nhiệm"
+        "exec" -> "Ban điều hành"
+        else -> "Thành viên"
     }
 
     private fun statusLabel(status: String) = when (status) {
@@ -360,51 +506,101 @@ class MainActivity : AppCompatActivity() {
         else -> "Hoạt động"
     }
 
-    private fun showDetail(member: Member) {
+    private fun showDetail(memberId: Int) {
+        activeScreen = "detail"
+        teamsView = null; memberListView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_member_detail, container, false)
+        memberDetailView = view
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.detail_back).setOnClickListener { showList() }
+        view.findViewById<TextView>(R.id.detail_name).text = "Đang tải..."
+        membersVm.loadMemberDetail(memberId)
+        renderMemberDetail(view, membersVm.state.value)
+    }
+
+    private fun renderMemberDetail(view: View, state: MembersUiState) {
+        val member = state.selectedDetail
+        if (state.detailLoading && member == null) {
+            view.findViewById<TextView>(R.id.detail_name).text = "Đang tải thông tin..."
+            return
+        }
+        if (state.detailError != null && member == null) {
+            view.findViewById<TextView>(R.id.detail_name).text = state.detailError.toMessage(this)
+            return
+        }
+        if (member == null) return
+
+        val initials = member.fullName.trim().split(Regex("\\s+"))
+            .takeLast(2).mapNotNull { it.firstOrNull()?.uppercaseChar()?.toString() }
+            .joinToString("").ifBlank { "TV" }
+        val deptNames = member.departments.orEmpty().joinToString(", ") { it.name }.ifBlank { "Chưa phân ban" }
+        val registered = member.attendanceSummary?.registered ?: 0
+        val attended = member.attendanceSummary?.attended ?: 0
+
         view.findViewById<TextView>(R.id.edit_member).setOnClickListener { showForm(member) }
-        view.findViewById<TextView>(R.id.detail_avatar).text = member.name.split(" ").takeLast(2).mapNotNull { it.firstOrNull()?.toString() }.joinToString("")
-        view.findViewById<TextView>(R.id.detail_name).text = member.name
-        view.findViewById<TextView>(R.id.detail_role).text = member.role
-        view.findViewById<TextView>(R.id.detail_student_id).text = "Mã số sinh viên     ${member.studentId}"
+        view.findViewById<TextView>(R.id.detail_avatar).text = initials
+        view.findViewById<TextView>(R.id.detail_name).text = member.fullName
+        view.findViewById<TextView>(R.id.detail_role).text = roleLabel(member.role)
+        view.findViewById<TextView>(R.id.detail_student_id).text = "Mã số sinh viên     ${member.studentId ?: "—"}"
         view.findViewById<TextView>(R.id.detail_email).text = "Email     ${member.email}"
-        view.findViewById<TextView>(R.id.detail_phone).text = "Điện thoại     ${member.phone}"
-        view.findViewById<TextView>(R.id.detail_department).text = "Ban     ${member.department}"
+        view.findViewById<TextView>(R.id.detail_phone).text = "Điện thoại     ${member.phone ?: "Chưa cập nhật"}"
+        view.findViewById<TextView>(R.id.detail_department).text = "Ban     $deptNames"
         view.findViewById<TextView>(R.id.detail_status).text = "Trạng thái     ${statusLabel(member.status)}"
-        view.findViewById<TextView>(R.id.detail_registered).text = "Đã đăng ký\n${member.registered} sự kiện"
-        view.findViewById<TextView>(R.id.detail_attended).text = "Đã tham gia\n${member.attended} sự kiện"
+        view.findViewById<TextView>(R.id.detail_registered).text = "Đã đăng ký\n$registered sự kiện"
+        view.findViewById<TextView>(R.id.detail_attended).text = "Đã tham gia\n$attended sự kiện"
         view.findViewById<Button>(R.id.open_member_permissions).setOnClickListener { showRolePermission(member) }
     }
 
-    private fun showForm(member: Member?) {
-        editing = member != null
+    private fun showForm(member: MemberDetailDto?) {
+        activeScreen = "form"
+        teamsView = null; memberListView = null; memberDetailView = null
+        editingMemberId = member?.id
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_member_form, container, false)
+        memberFormView = view
         container.removeAllViews(); container.addView(view)
-        view.findViewById<TextView>(R.id.form_title).text = if (editing) "Sửa thành viên" else "Thêm thành viên"
-        view.findViewById<TextView>(R.id.form_back).setOnClickListener { if (member == null) showList() else showDetail(member) }
-        val departments = listOf("Truyền thông", "Kỹ thuật", "Hậu cần", "Sự kiện")
-        val roles = listOf("Thành viên", "Trưởng ban", "Ban điều hành")
+
+        val isEdit = member != null
+        view.findViewById<TextView>(R.id.form_title).text = if (isEdit) "Sửa thành viên" else "Thêm thành viên"
+        view.findViewById<TextView>(R.id.form_back).setOnClickListener {
+            if (member == null) showList() else showDetail(member.id)
+        }
+
+        val deptList = membersVm.state.value.departments
+        val deptLabels = listOf("Chưa phân ban") + deptList.map { it.name }
+        val roleLabels = listOf("Thành viên", "Ban điều hành", "Chủ nhiệm")
+        val roleCodes = listOf("member", "exec", "owner")
+
         val departmentSpinner = view.findViewById<Spinner>(R.id.form_department)
         val roleSpinner = view.findViewById<Spinner>(R.id.form_role)
-        departmentSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, departments)
-        roleSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, roles)
-        view.findViewById<EditText>(R.id.form_name).setText(member?.name.orEmpty())
+        departmentSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, deptLabels)
+        roleSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, roleLabels)
+
+        view.findViewById<EditText>(R.id.form_name).setText(member?.fullName.orEmpty())
         view.findViewById<EditText>(R.id.form_student_id).setText(member?.studentId.orEmpty())
         view.findViewById<EditText>(R.id.form_email).setText(member?.email.orEmpty())
         view.findViewById<EditText>(R.id.form_phone).setText(member?.phone.orEmpty())
+
         if (member != null) {
-            departmentSpinner.setSelection(departments.indexOf(member.department).coerceAtLeast(0))
-            roleSpinner.setSelection(roles.indexOf(member.role).coerceAtLeast(0))
+            val firstDeptId = member.departments.orEmpty().firstOrNull()?.id
+            val deptIdx = if (firstDeptId != null) deptList.indexOfFirst { it.id == firstDeptId } + 1 else 0
+            departmentSpinner.setSelection(deptIdx.coerceAtLeast(0))
+            departmentSpinner.isEnabled = false
+            roleSpinner.setSelection(roleCodes.indexOf(member.role).coerceAtLeast(0))
+            roleSpinner.isEnabled = false
             view.findViewById<View>(R.id.form_password).visibility = View.GONE
             view.findViewById<View>(R.id.form_password_label).visibility = View.GONE
             view.findViewById<TextView>(R.id.form_status).text = "Trạng thái: ${statusLabel(member.status)}"
         } else {
+            val selectedDeptId = membersVm.state.value.departmentId
+            if (selectedDeptId != null) {
+                val idx = deptList.indexOfFirst { it.id == selectedDeptId } + 1
+                if (idx > 0) departmentSpinner.setSelection(idx)
+            }
             view.findViewById<View>(R.id.form_status).visibility = View.GONE
         }
+
         view.findViewById<Button>(R.id.save_member).setOnClickListener {
             val name = view.findViewById<EditText>(R.id.form_name).text.toString().trim()
             val studentId = view.findViewById<EditText>(R.id.form_student_id).text.toString().trim()
@@ -415,33 +611,63 @@ class MainActivity : AppCompatActivity() {
                 name.isBlank() -> R.id.form_name
                 studentId.isBlank() -> R.id.form_student_id
                 email.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> R.id.form_email
-                phone.isBlank() -> R.id.form_phone
+                phone.isNotBlank() && !Regex("^(0|\\+84)\\d{8,10}$").matches(phone) -> R.id.form_phone
                 member == null && password.length < 8 -> R.id.form_password
                 else -> null
             }
             if (invalid != null) {
                 val field = view.findViewById<EditText>(invalid)
-                field.error = if (invalid == R.id.form_password) "Mật khẩu cần ít nhất 8 ký tự" else "Vui lòng nhập thông tin hợp lệ"
+                field.error = when (invalid) {
+                    R.id.form_password -> "Mật khẩu cần ít nhất 8 ký tự"
+                    R.id.form_phone -> "Số điện thoại bắt đầu bằng 0 hoặc +84"
+                    else -> "Vui lòng nhập thông tin hợp lệ"
+                }
                 field.requestFocus()
                 return@setOnClickListener
             }
+
             if (member == null) {
-                val added = Member((members.maxOfOrNull { it.id } ?: 0) + 1, name, studentId, email, phone, departments[departmentSpinner.selectedItemPosition], roles[roleSpinner.selectedItemPosition])
-                members.add(0, added); selectedMember = added
+                val deptPos = departmentSpinner.selectedItemPosition
+                val deptIds = if (deptPos > 0 && deptPos - 1 < deptList.size) listOf(deptList[deptPos - 1].id) else emptyList()
+                val roleCode = roleCodes.getOrElse(roleSpinner.selectedItemPosition) { "member" }
+                membersVm.createMember(
+                    fullName = name,
+                    studentId = studentId,
+                    email = email,
+                    phone = phone.takeIf { it.isNotBlank() },
+                    password = password,
+                    role = roleCode,
+                    departmentIds = deptIds,
+                )
             } else {
-                member.name = name; member.studentId = studentId; member.email = email; member.phone = phone
-                member.department = departments[departmentSpinner.selectedItemPosition]; member.role = roles[roleSpinner.selectedItemPosition]
+                membersVm.updateMember(
+                    id = member.id,
+                    fullName = name,
+                    studentId = studentId,
+                    email = email,
+                    phone = phone.takeIf { it.isNotBlank() },
+                )
             }
-            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(view.windowToken, 0)
-            Toast.makeText(this, if (editing) "Đã cập nhật thành viên" else "Đã thêm thành viên", Toast.LENGTH_SHORT).show()
-            if (editing) showDetail(member!!) else showList()
         }
+        renderFormState(view, membersVm.state.value)
+    }
+
+    private fun renderFormState(view: View, state: MembersUiState) {
+        val btn = view.findViewById<Button>(R.id.save_member)
+        btn.isEnabled = !state.saving
+        btn.text = if (state.saving) "Đang lưu..." else "Lưu thành viên"
     }
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
         if (bottomNav.visibility == View.GONE) {
-            if (selectedMember != null && editing) showDetail(selectedMember!!) else showList()
+            when (activeScreen) {
+                "form" -> editingMemberId?.let { showDetail(it) } ?: showList()
+                "detail" -> showList()
+                "team_detail", "team_form", "team_members" -> showTeams()
+                "locked_account", "chair_transfer", "transfer_confirmation" -> showAdminAccount()
+                else -> showList()
+            }
         } else super.onBackPressed()
     }
 }
