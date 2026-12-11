@@ -1,3 +1,5 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
 import com.google.gson.annotations.SerializedName

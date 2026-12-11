@@ -58,12 +58,18 @@ class EventDetailActivity : AppCompatActivity() {
 
         // --- Ban điều hành ---
         btn(R.id.btnViewRegistrations).setOnClickListener {
-            if (requireAdmin()) startActivity(
-                Intent(this, RegistrationListActivity::class.java).putExtra(EXTRA_EVENT_ID, eventId))
+            if (requireAdmin()) {
+                startActivity(
+                    Intent(this, RegistrationListActivity::class.java).putExtra(EXTRA_EVENT_ID, eventId),
+                )
+            }
         }
         btn(R.id.btnEdit).setOnClickListener {
-            if (requireAdmin()) startActivity(
-                Intent(this, EventFormActivity::class.java).putExtra(EXTRA_EVENT_ID, eventId))
+            if (requireAdmin()) {
+                startActivity(
+                    Intent(this, EventFormActivity::class.java).putExtra(EXTRA_EVENT_ID, eventId),
+                )
+            }
         }
         btn(R.id.btnCancelEvent).setOnClickListener { if (requireAdmin()) askCancel() }
 
@@ -86,15 +92,15 @@ class EventDetailActivity : AppCompatActivity() {
     }
 
     private fun askCancel() {
-        val e = vm.state.value.event ?: return
+        val curr = vm.state.value.event ?: return
         val reason = EditText(this).apply {
             hint = "Lý do hủy (không bắt buộc)"
-            setSingleLine(false)
+            isSingleLine = false
             setPadding(48, 32, 48, 16)
         }
         MaterialAlertDialogBuilder(this)
             .setTitle("Hủy sự kiện?")
-            .setMessage("${e.registered} người đã đăng ký sẽ nhận thông báo hủy. Không thể hoàn tác.")
+            .setMessage("${curr.registered} người đã đăng ký sẽ nhận thông báo hủy. Không thể hoàn tác.")
             .setView(reason)
             .setPositiveButton("Hủy sự kiện") { _, _ -> vm.cancelEvent(reason.text.toString()) }
             .setNegativeButton("Quay lại", null).show()
@@ -107,7 +113,7 @@ class EventDetailActivity : AppCompatActivity() {
         if (event != null) { bind(event, s.busy); return }
 
         // Chưa có dữ liệu mà tải lỗi: cho thử lại hoặc đóng
-        if (s.error != null && errorDialog?.isShowing != true) {
+        if ((s.error != null) && (errorDialog?.isShowing != true)) {
             errorDialog = MaterialAlertDialogBuilder(this)
                 .setTitle("Không tải được sự kiện")
                 .setMessage(s.error)
@@ -151,7 +157,7 @@ class EventDetailActivity : AppCompatActivity() {
         findViewById<View>(R.id.layoutAdmin).visibility = if (admin) View.VISIBLE else View.GONE
 
         if (admin) {
-            val manageable = st == EventStatus.UPCOMING || st == EventStatus.ONGOING
+            val manageable = (st == EventStatus.UPCOMING) || (st == EventStatus.ONGOING)
             btn(R.id.btnEdit).isEnabled = manageable && !busy
             btn(R.id.btnCancelEvent).isEnabled = manageable && !busy
         } else {
@@ -163,7 +169,7 @@ class EventDetailActivity : AppCompatActivity() {
         val register = btn(R.id.btnRegister)
         val unregister = btn(R.id.btnUnregister)
         // Hủy đăng ký chỉ khi đã đăng ký và sự kiện chưa bắt đầu (UC27)
-        val canUnregister = event.isRegistered && st == EventStatus.UPCOMING
+        val canUnregister = event.isRegistered && (st == EventStatus.UPCOMING)
         unregister.visibility = if (canUnregister) View.VISIBLE else View.GONE
         unregister.isEnabled = !busy
         register.visibility = if (canUnregister) View.GONE else View.VISIBLE

@@ -1,18 +1,23 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.example.blow_nexus.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@SuppressLint("SetTextI18n", "NotifyDataSetChanged")
 class RegistrationAdapter : RecyclerView.Adapter<RegistrationAdapter.VH>() {
 
     private var items: List<Registration> = emptyList()
-    private val fmt = SimpleDateFormat("dd/MM/yyyy", Locale("vi"))
+    private val fmt = SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("vi"))
 
     fun submit(list: List<Registration>) { items = list; notifyDataSetChanged() }
 

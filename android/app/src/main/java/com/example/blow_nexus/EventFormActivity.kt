@@ -1,5 +1,8 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
+import android.annotation.SuppressLint
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
@@ -11,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.blow_nexus.R
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -22,6 +26,7 @@ import java.util.Locale
  * Dùng chung cho Tạo (không có EXTRA_EVENT_ID, UC21) và Sửa (có EXTRA_EVENT_ID, UC22). Chỉ Ban điều hành.
  * Kiểm tra nhanh ở máy trước; nếu server vẫn báo lỗi từng ô thì hiện đúng dưới ô đó.
  */
+@SuppressLint("SetTextI18n")
 class EventFormActivity : AppCompatActivity() {
 
     private val editId: Int? by lazy { intent.getIntExtra(EXTRA_EVENT_ID, -1).takeIf { it > 0 } }
@@ -35,14 +40,22 @@ class EventFormActivity : AppCompatActivity() {
     private var prefilled = false
     private var registeredCount = 0
     private var lastFieldErrors: Map<String, String>? = null
-    private val vi = Locale("vi")
+    private val vi = Locale.forLanguageTag("vi")
 
     private fun tv(id: Int) = findViewById<TextView>(id)
     private fun text(id: Int) = tv(id).text?.toString().orEmpty().trim()
     private fun hhmm(m: Int) = "%02d:%02d".format(Locale.US, m / 60, m % 60)
 
-    private val errIds = listOf(R.id.errName, R.id.errLocation, R.id.errDate,
-        R.id.errTime, R.id.errCapacity, R.id.errDeadline)
+    private val errIds: List<Int> by lazy {
+        listOf(
+            R.id.errName,
+            R.id.errLocation,
+            R.id.errDate,
+            R.id.errTime,
+            R.id.errCapacity,
+            R.id.errDeadline,
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,7 +91,8 @@ class EventFormActivity : AppCompatActivity() {
             val c = Calendar.getInstance().apply { if (deadlineAt > 0) timeInMillis = deadlineAt }
             DatePickerDialog(this, { _, y, m, d ->
                 TimePickerDialog(this, { _, h, min ->
-                    c.set(y, m, d, h, min, 0); c.set(Calendar.MILLISECOND, 0)
+                    c.set(y, m, d, h, min, 0)
+                    c.set(Calendar.MILLISECOND, 0)
                     deadlineAt = c.timeInMillis; showDeadline()
                 }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show()
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
@@ -130,13 +144,16 @@ class EventFormActivity : AppCompatActivity() {
                 "register_deadline" -> R.id.errDeadline
                 else -> null
             }
-            if (id != null) tv(id).apply { text = msg; visibility = View.VISIBLE }
-            else Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            if (id != null) {
+                tv(id).apply { text = msg; visibility = View.VISIBLE }
+            } else {
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     private fun pickTime(title: String, initial: Int, onPicked: (Int) -> Unit) {
-        TimePickerDialog(this, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true)
+        TimePickerDialog(this, { _, h, m -> onPicked((h * 60) + m) }, initial / 60, initial % 60, true)
             .apply { setTitle(title) }.show()
     }
 

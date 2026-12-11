@@ -1,45 +1,75 @@
--- Dữ liệu mẫu, mọi mốc thời gian tính từ lúc chạy nên luôn có đủ 3 trạng thái.
-INSERT INTO users (id, full_name, student_id, email, role) VALUES
- (1, 'Nguyễn Vân Anh', '22110000', 'vananh@student.edu.vn', 'BDH'),
- (2, 'Nguyễn Văn A',   '22110001', 'a@student.edu.vn', 'MEMBER'),
- (3, 'Trần Thị B',     '22110002', 'b@student.edu.vn', 'MEMBER'),
- (4, 'Lê Minh C',      '22110003', 'c@student.edu.vn', 'MEMBER'),
- (5, 'Phạm Quốc D',    '22110004', 'd@student.edu.vn', 'MEMBER'),
- (6, 'Thành viên 6', '22110006', 'tv6@student.edu.vn', 'MEMBER'),
- (7, 'Thành viên 7', '22110007', 'tv7@student.edu.vn', 'MEMBER'),
- (8, 'Thành viên 8', '22110008', 'tv8@student.edu.vn', 'MEMBER'),
- (9, 'Thành viên 9', '22110009', 'tv9@student.edu.vn', 'MEMBER'),
- (10, 'Thành viên 10', '22110010', 'tv10@student.edu.vn', 'MEMBER'),
- (11, 'Thành viên 11', '22110011', 'tv11@student.edu.vn', 'MEMBER'),
- (12, 'Thành viên 12', '22110012', 'tv12@student.edu.vn', 'MEMBER'),
- (13, 'Thành viên 13', '22110013', 'tv13@student.edu.vn', 'MEMBER'),
- (14, 'Thành viên 14', '22110014', 'tv14@student.edu.vn', 'MEMBER'),
- (15, 'Thành viên 15', '22110015', 'tv15@student.edu.vn', 'MEMBER');
+-- Dữ liệu mẫu cho PostgreSQL, dùng cùng cấu trúc với base_schema.sql.
+-- Chạy sau base_schema.sql và auth_schema.sql. Script có thể chạy lại:
+-- tài khoản/sự kiện/đăng ký đã tồn tại sẽ không bị ghi đè.
 
-INSERT INTO events (id, name, description, location, start_at, end_at, register_deadline, capacity, created_by, created_at, updated_at, cancelled_at, cancel_reason) VALUES
- (1, 'Hội thảo AI trong Android', 'Tìm hiểu cách tích hợp AI vào ứng dụng Android.', 'Hội trường A',
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1560 MINUTE),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 21 HOUR), 50, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(), NULL, NULL),
- (2, 'Workshop Kotlin cơ bản', 'Buổi workshop giới thiệu Kotlin cho thành viên mới.', 'Phòng B1-203',
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 6 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 150 HOUR),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 DAY), 30, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(), NULL, NULL),
- (3, 'Họp CLB tháng 12', 'Tổng kết hoạt động và kế hoạch tháng tới.', 'Phòng CLB',
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL -1 HOUR), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL -1 DAY), 40, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(), NULL, NULL),
- (4, 'Giao lưu cuối năm', 'Đã đủ người để thử lỗi 409 ở V3.', 'Sân trường',
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 16 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 387 HOUR),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 DAY), 3, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(), NULL, NULL),
- (5, 'Buổi chia sẻ Git & GitHub', 'Làm việc nhóm với Git.', 'Phòng B1-101',
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL -72 HOUR), DATE_ADD(UTC_TIMESTAMP(), INTERVAL -70 HOUR),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL -96 HOUR), 25, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(), NULL, NULL),
- (6, 'Hackathon mini', 'Sự kiện đã bị hủy.', 'Hội trường B',
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 8 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 200 HOUR),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL 7 DAY), 60, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(),
-     DATE_ADD(UTC_TIMESTAMP(), INTERVAL -1 DAY), 'Không đủ nhân sự tổ chức');
+BEGIN;
 
-INSERT INTO registrations (event_id, member_id, status, registered_at) VALUES
- (1, 2, 'registered', UTC_TIMESTAMP()),
- (3, 2, 'registered', UTC_TIMESTAMP()), (3, 3, 'registered', UTC_TIMESTAMP()), (3, 4, 'registered', UTC_TIMESTAMP()),
- (4, 2, 'registered', UTC_TIMESTAMP()), (4, 3, 'registered', UTC_TIMESTAMP()), (4, 4, 'registered', UTC_TIMESTAMP()),
- (5, 2, 'registered', UTC_TIMESTAMP()), (5, 3, 'registered', UTC_TIMESTAMP()),
- (6, 2, 'registered', UTC_TIMESTAMP());
+-- Người tham gia mẫu chỉ dùng để hiển thị danh sách đăng ký.
+-- Muốn đăng nhập bằng tài khoản demo, dùng `npm run db:seed:demo`.
+INSERT INTO public.users (full_name, mssv, email, role, status)
+VALUES
+  ('Nguyễn Văn A', 'EVT-DEMO-001', 'event.member01@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Trần Thị B',   'EVT-DEMO-002', 'event.member02@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Lê Minh C',    'EVT-DEMO-003', 'event.member03@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Phạm Quốc D',  'EVT-DEMO-004', 'event.member04@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Hoàng Thu E',  'EVT-DEMO-005', 'event.member05@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Đỗ Gia F',     'EVT-DEMO-006', 'event.member06@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Vũ Hải G',     'EVT-DEMO-007', 'event.member07@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Bùi Lan H',    'EVT-DEMO-008', 'event.member08@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Đặng Minh I',  'EVT-DEMO-009', 'event.member09@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Phan Ngọc K',  'EVT-DEMO-010', 'event.member10@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Mai Anh L',    'EVT-DEMO-011', 'event.member11@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Đỗ Hoàng M',   'EVT-DEMO-012', 'event.member12@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Ngô Hà N',     'EVT-DEMO-013', 'event.member13@blownexus.test', 'THANH_VIEN', 'active'),
+  ('Lý Thanh P',   'EVT-DEMO-014', 'event.member14@blownexus.test', 'THANH_VIEN', 'active')
+ON CONFLICT DO NOTHING;
+
+-- Tên cột và kiểu thời gian khớp public.events trong base_schema.sql.
+-- PostgreSQL dùng CURRENT_TIMESTAMP + INTERVAL, không dùng DATE_ADD/UTC_TIMESTAMP.
+INSERT INTO public.events
+  (title, description, location, start_time, end_time, capacity, status, created_by)
+SELECT seed.title, seed.description, seed.location,
+       CURRENT_TIMESTAMP + seed.starts_in,
+       CURRENT_TIMESTAMP + seed.ends_in,
+       seed.capacity, seed.status,
+       (SELECT u.id
+          FROM public.users u
+         WHERE u.role IN ('CHU_NHIEM', 'BDH') AND u.status = 'active'
+         ORDER BY CASE u.role WHEN 'CHU_NHIEM' THEN 0 ELSE 1 END, u.id
+         LIMIT 1)
+  FROM (VALUES
+    ('Hội thảo AI trong Android', 'Tìm hiểu cách tích hợp AI vào ứng dụng Android.', 'Hội trường A', INTERVAL '1 day',   INTERVAL '26 hours', 50, 'upcoming'),
+    ('Workshop Kotlin cơ bản',   'Buổi workshop giới thiệu Kotlin cho thành viên mới.', 'Phòng B1-203', INTERVAL '6 days',  INTERVAL '150 hours', 30, 'upcoming'),
+    ('Họp CLB tháng 12',         'Tổng kết hoạt động và kế hoạch tháng tới.', 'Phòng CLB', INTERVAL '-1 hour', INTERVAL '1 hour', 40, 'ongoing'),
+    ('Giao lưu cuối năm',        'Sự kiện mẫu đã đủ người để xem trạng thái hết chỗ.', 'Sân trường', INTERVAL '16 days', INTERVAL '387 hours', 3, 'upcoming'),
+    ('Buổi chia sẻ Git & GitHub','Làm việc nhóm với Git.', 'Phòng B1-101', INTERVAL '-72 hours', INTERVAL '-70 hours', 25, 'ended'),
+    ('Hackathon mini',           'Sự kiện mẫu đã bị hủy.', 'Hội trường B', INTERVAL '8 days', INTERVAL '200 hours', 60, 'cancelled')
+  ) AS seed(title, description, location, starts_in, ends_in, capacity, status)
+ WHERE NOT EXISTS (
+   SELECT 1 FROM public.events existing WHERE existing.title = seed.title
+ );
+
+-- Đăng ký mẫu được nối bằng email/title thay vì ID cố định, nên chạy được
+-- trên database có ID tự sinh khác nhau và không tạo dòng đăng ký trùng.
+INSERT INTO public.event_registrations (event_id, user_id, status)
+SELECT e.id, u.id, 'registered'
+  FROM (VALUES
+    ('Hội thảo AI trong Android', 'event.member01@blownexus.test'),
+    ('Họp CLB tháng 12', 'event.member01@blownexus.test'),
+    ('Họp CLB tháng 12', 'event.member02@blownexus.test'),
+    ('Họp CLB tháng 12', 'event.member03@blownexus.test'),
+    ('Giao lưu cuối năm', 'event.member01@blownexus.test'),
+    ('Giao lưu cuối năm', 'event.member02@blownexus.test'),
+    ('Giao lưu cuối năm', 'event.member03@blownexus.test'),
+    ('Buổi chia sẻ Git & GitHub', 'event.member01@blownexus.test'),
+    ('Buổi chia sẻ Git & GitHub', 'event.member02@blownexus.test'),
+    ('Hackathon mini', 'event.member01@blownexus.test')
+  ) AS seed(event_title, member_email)
+  JOIN public.events e ON e.title = seed.event_title
+  JOIN public.users u ON u.email = seed.member_email
+ WHERE NOT EXISTS (
+   SELECT 1 FROM public.event_registrations r
+    WHERE r.event_id = e.id AND r.user_id = u.id
+ );
+
+COMMIT;

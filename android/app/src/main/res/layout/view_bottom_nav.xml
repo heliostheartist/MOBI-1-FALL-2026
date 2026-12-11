@@ -29,12 +29,12 @@
             android:orientation="vertical"
             android:paddingVertical="8dp">
             <ImageView
-                android:id="@+id/navIcon"
+                android:id="@+id/navIcon0"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 tools:src="@drawable/ic_event" />
             <TextView
-                android:id="@+id/navLabel"
+                android:id="@+id/navLabel0"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
@@ -54,12 +54,12 @@
             android:orientation="vertical"
             android:paddingVertical="8dp">
             <ImageView
-                android:id="@+id/navIcon"
+                android:id="@+id/navIcon1"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 tools:src="@drawable/ic_event" />
             <TextView
-                android:id="@+id/navLabel"
+                android:id="@+id/navLabel1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
@@ -79,12 +79,12 @@
             android:orientation="vertical"
             android:paddingVertical="8dp">
             <ImageView
-                android:id="@+id/navIcon"
+                android:id="@+id/navIcon2"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 tools:src="@drawable/ic_event" />
             <TextView
-                android:id="@+id/navLabel"
+                android:id="@+id/navLabel2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
@@ -104,12 +104,12 @@
             android:orientation="vertical"
             android:paddingVertical="8dp">
             <ImageView
-                android:id="@+id/navIcon"
+                android:id="@+id/navIcon3"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 tools:src="@drawable/ic_event" />
             <TextView
-                android:id="@+id/navLabel"
+                android:id="@+id/navLabel3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
@@ -129,12 +129,12 @@
             android:orientation="vertical"
             android:paddingVertical="8dp">
             <ImageView
-                android:id="@+id/navIcon"
+                android:id="@+id/navIcon4"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 tools:src="@drawable/ic_event" />
             <TextView
-                android:id="@+id/navLabel"
+                android:id="@+id/navLabel4"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"

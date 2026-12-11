@@ -1,3 +1,5 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
 data class ActionResult(val event: Event, val notified: Int)

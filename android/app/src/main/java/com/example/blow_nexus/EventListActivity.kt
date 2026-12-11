@@ -1,5 +1,8 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -12,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import com.example.blow_nexus.R
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -21,6 +25,7 @@ import kotlinx.coroutines.launch
  *  - Thành viên: "Sự kiện", có chuông thông báo.
  *  - Ban điều hành: "Quản lý sự kiện", có nút quay lại và "+ Tạo sự kiện mới".
  */
+@SuppressLint("SetTextI18n")
 class EventListActivity : AppCompatActivity() {
 
     private val vm: EventListViewModel by viewModels()
@@ -37,15 +42,17 @@ class EventListActivity : AppCompatActivity() {
         setContentView(R.layout.activity_event_list)
         findViewById<View>(android.R.id.content).applySystemBarsPadding()
 
-        adapter = EventAdapter { e -> openDetail(e.id) }
+        adapter = EventAdapter { (id) -> openDetail(id) }
         findViewById<RecyclerView>(R.id.rvEvents).adapter = adapter
 
         findViewById<ChipGroup>(R.id.chipGroupFilter).setOnCheckedStateChangeListener { _, ids ->
-            vm.setFilter(when (ids.firstOrNull()) {
-                R.id.chipOngoing -> EventStatus.ONGOING
-                R.id.chipEnded -> EventStatus.ENDED
-                else -> EventStatus.UPCOMING
-            })
+            vm.setFilter(
+                when (ids.firstOrNull()) {
+                    R.id.chipOngoing -> EventStatus.ONGOING
+                    R.id.chipEnded -> EventStatus.ENDED
+                    else -> EventStatus.UPCOMING
+                },
+            )
         }
         tv(R.id.etSearch).doAfterTextChanged { vm.setQuery(it?.toString().orEmpty().trim()) }
 
@@ -77,7 +84,7 @@ class EventListActivity : AppCompatActivity() {
 
     private fun render(s: EventListState) {
         val admin = s.isAdmin
-        if (lastAdmin != null && lastAdmin != admin) {
+        if ((lastAdmin != null) && (lastAdmin != admin)) {
             Toast.makeText(this, if (admin) "Vai trò: Ban điều hành" else "Vai trò: Thành viên", Toast.LENGTH_SHORT).show()
             notifVm.refresh()
         }
@@ -104,7 +111,7 @@ class EventListActivity : AppCompatActivity() {
         adapter.submit(s.events)
         val noData = s.events.isEmpty()
         show(R.id.progress, s.loading && noData)
-        show(R.id.layoutError, s.error != null && noData)
+        show(R.id.layoutError, (s.error != null) && noData)
         tv(R.id.tvError).text = s.error.orEmpty()
         show(R.id.tvEmpty, !s.loading && s.error == null && noData)
     }
@@ -124,8 +131,8 @@ class EventListActivity : AppCompatActivity() {
             return
         }
         val lines = Array<CharSequence>(items.size) { i ->
-            val n = items[i]
-            (if (n.isRead) "" else "● ") + n.title + "\n" + n.body
+            val item = items[i]
+            (if (item.isRead) "" else "● ") + item.title + "\n" + item.body
         }
         builder
             .setItems(lines) { _, which -> items[which].eventId?.let { openDetail(it) } }

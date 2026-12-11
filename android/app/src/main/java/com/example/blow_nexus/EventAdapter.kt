@@ -1,10 +1,14 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
+import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.example.blow_nexus.R
 
 sealed class Row {
     data class Header(val title: String, val count: Int) : Row()
@@ -12,6 +16,7 @@ sealed class Row {
 }
 
 /** Gồm: tiêu đề tháng, thẻ nổi bật (sự kiện đầu tiên), và các thẻ thường. */
+@SuppressLint("SetTextI18n", "NotifyDataSetChanged")
 class EventAdapter(private val onClick: (Event) -> Unit) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 

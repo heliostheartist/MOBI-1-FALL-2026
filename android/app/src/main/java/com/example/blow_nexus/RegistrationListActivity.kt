@@ -1,5 +1,8 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -10,10 +13,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import com.example.blow_nexus.R
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.launch
 
 /** Chỉ Ban điều hành được xem danh sách đăng ký (UC28). */
+@SuppressLint("SetTextI18n")
 class RegistrationListActivity : AppCompatActivity() {
 
     private val eventId by lazy { intent.getIntExtra(EXTRA_EVENT_ID, -1) }
@@ -27,7 +32,7 @@ class RegistrationListActivity : AppCompatActivity() {
         setContentView(R.layout.activity_registration_list)
         findViewById<View>(android.R.id.content).applySystemBarsPadding()
 
-        if (!Session.isAdmin || eventId < 1) {
+        if ((!Session.isAdmin) || (eventId < 1)) {
             Toast.makeText(this, "Chỉ Ban điều hành mới xem được danh sách đăng ký", Toast.LENGTH_SHORT).show()
             finish(); return
         }
@@ -55,7 +60,7 @@ class RegistrationListActivity : AppCompatActivity() {
             findViewById<View>(R.id.tvEmpty).visibility =
                 if (page.items.isEmpty() && !s.loading) View.VISIBLE else View.GONE
         }
-        if (s.error != null && page == null) {
+        if ((s.error != null) && (page == null)) {
             tv(R.id.tvEmpty).text = s.error
             findViewById<View>(R.id.tvEmpty).visibility = View.VISIBLE
         }

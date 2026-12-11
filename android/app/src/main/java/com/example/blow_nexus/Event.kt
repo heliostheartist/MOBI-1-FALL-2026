@@ -1,3 +1,5 @@
+@file:Suppress("PackageDirectoryMismatch")
+
 package com.example.clb   // đổi theo package của app
 
 import java.text.SimpleDateFormat
