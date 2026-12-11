@@ -1,9 +1,11 @@
 package com.example.blow_nexus.ui.auth
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
+import com.example.blow_nexus.MainActivity
 import com.example.blow_nexus.core.di.appViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
@@ -59,10 +61,16 @@ class LoginFragment : ViewBindingFragment<TvFragmentLoginBinding>(TvFragmentLogi
         viewLaunch {
             vm.events.collect { e ->
                 if (e is LoginEvent.Success) {
-                    val dest = if (e.admin) R.id.adminHomeFragment else R.id.homeFragment
-                    findNavController().navigate(
-                        dest, null, navOptions { popUpTo(R.id.nav_graph) { inclusive = true } },
-                    )
+                    if (e.admin) {
+                        val intent = Intent(requireContext(), MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        startActivity(intent)
+                        requireActivity().finish()
+                    } else {
+                        findNavController().navigate(
+                            R.id.homeFragment, null, navOptions { popUpTo(R.id.nav_graph) { inclusive = true } },
+                        )
+                    }
                 }
             }
         }

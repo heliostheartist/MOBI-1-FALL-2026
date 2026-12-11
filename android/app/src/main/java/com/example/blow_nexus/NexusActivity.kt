@@ -23,6 +23,14 @@ class NexusActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Nếu đã đăng nhập với quyền Ban chủ nhiệm, vào thẳng giao diện quản trị.
+        if (savedInstanceState == null && session.isLoggedIn && session.isAdmin) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
+
         binding = ActivityNexusBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -33,11 +41,7 @@ class NexusActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             val graph = nav.navInflater.inflate(R.navigation.nav_graph)
             graph.setStartDestination(
-                when {
-                    !session.isLoggedIn -> R.id.welcomeFragment
-                    session.isAdmin -> R.id.adminHomeFragment
-                    else -> R.id.homeFragment
-                }
+                if (!session.isLoggedIn) R.id.welcomeFragment else R.id.homeFragment
             )
             nav.graph = graph
         }
