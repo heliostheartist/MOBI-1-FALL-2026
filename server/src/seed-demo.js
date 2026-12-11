@@ -13,11 +13,15 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const demoUsers = [
   {
     name: 'Demo Thành viên', email: 'member@blownexus.test', studentId: 'DEMO-MEMBER-001',
-    password: process.env.DEMO_MEMBER_PASSWORD || 'MemberDemo123!', role: 'THANH_VIEN', position: 'member'
+    password: process.env.DEMO_MEMBER_PASSWORD || 'MemberDemo123!', role: 'THANH_VIEN', position: 'THANH_VIEN'
   },
   {
     name: 'Demo Ban chủ nhiệm', email: 'bcn@blownexus.test', studentId: 'DEMO-BCN-001',
-    password: process.env.DEMO_BCN_PASSWORD || 'BcnDemo123!', role: 'BDH', position: 'head'
+    password: process.env.DEMO_BCN_PASSWORD || 'BcnDemo123!', role: 'BDH', position: 'TRUONG_BAN'
+  },
+  {
+    name: 'Demo Chủ nhiệm', email: 'owner@blownexus.test', studentId: 'DEMO-OWNER-001',
+    password: process.env.DEMO_OWNER_PASSWORD || 'OwnerDemo123!', role: 'CHU_NHIEM', position: 'THANH_VIEN'
   }
 ];
 
@@ -60,8 +64,8 @@ async function main() {
       );
     }
     await client.query('COMMIT');
-    console.log('Demo accounts are ready: member@blownexus.test and bcn@blownexus.test');
-    console.log('Passwords use DEMO_MEMBER_PASSWORD / DEMO_BCN_PASSWORD or the local defaults in README.md.');
+    console.log('Demo accounts are ready: member@blownexus.test, bcn@blownexus.test, and owner@blownexus.test');
+    console.log('Passwords use DEMO_MEMBER_PASSWORD / DEMO_BCN_PASSWORD / DEMO_OWNER_PASSWORD or the local defaults in README.md.');
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

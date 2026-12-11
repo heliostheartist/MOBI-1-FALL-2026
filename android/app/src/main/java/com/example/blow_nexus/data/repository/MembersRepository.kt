@@ -3,10 +3,12 @@ package com.example.blow_nexus.data.repository
 import com.example.blow_nexus.core.network.ApiCaller
 import com.example.blow_nexus.core.network.ApiResult
 import com.example.blow_nexus.core.network.api.MembersApi
+import com.example.blow_nexus.core.network.dto.CreateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.CreateMemberRequest
 import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
+import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
 
@@ -46,5 +48,14 @@ class MembersRepository(
 
     suspend fun listDepartments(): ApiResult<List<DepartmentSummaryDto>> =
         caller.call { api.listDepartments().data }
+
+    suspend fun createDepartment(name: String, description: String?): ApiResult<DepartmentSummaryDto> =
+        caller.call { api.createDepartment(CreateDepartmentRequest(name, description)).data }
+
+    suspend fun updateDepartment(id: Int, name: String, description: String?): ApiResult<DepartmentSummaryDto> =
+        caller.call { api.updateDepartment(id, UpdateDepartmentRequest(name, description)).data }
+
+    suspend fun deleteDepartment(id: Int): ApiResult<Unit> =
+        caller.call { api.deleteDepartment(id); Unit }
 }
 

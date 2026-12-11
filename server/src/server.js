@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createAuthMiddleware, createAuthRouter, requireActiveMember, requireRole } from './auth.js';
 import { createMembersRouter } from './members.js';
 import { createLeaveRequestsRouter } from './leave-requests.js';
+import { createDepartmentsRouter } from './departments.js';
 import { createAttendanceRouter } from './attendance.js';
 import { createEventsRouter } from './events.js';
 
@@ -54,21 +55,12 @@ app.use('/api/v1', createLeaveRequestsRouter({
   requireAdmin: requireRole('owner', 'exec'),
   requireActiveMember
 }));
-app.get('/api/v1/departments', authenticate, requireActiveMember, async (req, res, next) => {
-  try {
-    const result = await pool.query(
-      `SELECT d.id, d.name, d.description,
-              COUNT(dm.user_id)::int AS member_count
-       FROM departments d
-       LEFT JOIN department_members dm ON dm.department_id = d.id
-       GROUP BY d.id
-       ORDER BY d.name ASC, d.id ASC`
-    );
-    res.json({ data: result.rows });
-  } catch (err) {
-    next(err);
-  }
-});
+app.use('/api/v1/departments', createDepartmentsRouter({
+  pool,
+  authenticate,
+  requireActive: requireActiveMember,
+  requireOwner: requireRole('owner')
+}));
 app.use('/api/v1/members', createMembersRouter({
   pool,
   authenticate,

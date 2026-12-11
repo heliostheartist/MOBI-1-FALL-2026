@@ -1,13 +1,17 @@
 package com.example.blow_nexus.core.network.api
 
+import com.example.blow_nexus.core.network.dto.CreateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.CreateMemberRequest
 import com.example.blow_nexus.core.network.dto.DataEnvelope
 import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
+import com.example.blow_nexus.core.network.dto.MessageData
+import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -46,5 +50,17 @@ interface MembersApi {
 
     @GET("departments")
     suspend fun listDepartments(): DataEnvelope<List<DepartmentSummaryDto>>
+
+    @POST("departments")
+    suspend fun createDepartment(@Body body: CreateDepartmentRequest): DataEnvelope<DepartmentSummaryDto>
+
+    @PUT("departments/{id}")
+    suspend fun updateDepartment(
+        @Path("id") id: Int,
+        @Body body: UpdateDepartmentRequest,
+    ): DataEnvelope<DepartmentSummaryDto>
+
+    @DELETE("departments/{id}")
+    suspend fun deleteDepartment(@Path("id") id: Int): DataEnvelope<MessageData>
 }
 

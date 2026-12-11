@@ -34,6 +34,7 @@ class SessionManager(
     val isLoggedIn: Boolean get() = _token.value != null && _user.value != null
     val isPending: Boolean get() = _user.value?.status == "pending"
     val isAdmin: Boolean get() = _user.value?.let { (it.role == "owner" || it.role == "exec") && it.status == "active" } == true
+    val isOwner: Boolean get() = _user.value?.let { it.role == "owner" && it.status == "active" } == true
 
     fun save(token: String, user: UserDto) {
         prefs.edit().putString(KEY_TOKEN, token).putString(KEY_USER, gson.toJson(user)).apply()

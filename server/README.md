@@ -23,6 +23,10 @@ Backend Express cho Blow Nexus, sử dụng PostgreSQL để lưu tài khoản, 
 | `GET` | `/api/v1/members/leave-requests?status=pending` | Danh sách đơn rời CLB, đơn mới trước | `owner`, `exec` |
 | `POST` | `/api/v1/members/leave-requests/:id/approve` | Duyệt đơn, đổi tư cách thành viên sang `left` và vô hiệu hóa phiên đăng nhập | `owner`, `exec` |
 | `PATCH` | `/api/v1/members/:id/status` | Cập nhật trạng thái; khi khóa cần gửi thêm `reason` | `owner`, `exec` |
+| `GET` | `/api/v1/departments` | Danh sách ban kèm số lượng thành viên | Thành viên đang hoạt động |
+| `POST` | `/api/v1/departments` | Tạo ban mới (UC14) | `owner` |
+| `PUT` | `/api/v1/departments/:id` | Sửa tên/mô tả ban (UC15) | `owner` |
+| `DELETE` | `/api/v1/departments/:id` | Xóa ban rỗng (UC16); trả `409 DEPARTMENT_NOT_EMPTY` nếu còn thành viên | `owner` |
 
 Các request cần xác thực gửi header `Authorization: Bearer <token>`. API trả dữ liệu thành công trong thuộc tính `data`; lỗi có cấu trúc `error.code`, `error.message` và đôi khi có `error.details`.
 
@@ -72,7 +76,7 @@ npm run dev
 
 ## Tài khoản demo
 
-Sau khi đã áp dụng schema, có thể tạo/cập nhật hai tài khoản demo:
+Sau khi đã áp dụng schema, có thể tạo/cập nhật ba tài khoản demo:
 
 ```bash
 npm run db:seed:demo
@@ -83,9 +87,10 @@ Mặc định:
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
 | Thành viên | `member@blownexus.test` | `MemberDemo123!` |
-| Ban chủ nhiệm | `bcn@blownexus.test` | `BcnDemo123!` |
+| Ban điều hành | `bcn@blownexus.test` | `BcnDemo123!` |
+| Chủ nhiệm | `owner@blownexus.test` | `OwnerDemo123!` |
 
-Có thể đặt `DEMO_MEMBER_PASSWORD` và `DEMO_BCN_PASSWORD` để thay mật khẩu mặc định. Seed gán role DB `THANH_VIEN`/`BDH` và position `THANH_VIEN`/`TRUONG_BAN` tương ứng. Lệnh không chạy khi `NODE_ENV=production`, trừ khi đặt rõ `DEMO_SEED_ALLOW_PRODUCTION=true`.
+Có thể đặt `DEMO_MEMBER_PASSWORD`, `DEMO_BCN_PASSWORD` và `DEMO_OWNER_PASSWORD` để thay mật khẩu mặc định. Seed gán role DB `THANH_VIEN`/`BDH`/`CHU_NHIEM` tương ứng. Lệnh không chạy khi `NODE_ENV=production`, trừ khi đặt rõ `DEMO_SEED_ALLOW_PRODUCTION=true`.
 
 ## Email đặt lại mật khẩu và ảnh đại diện
 
@@ -159,7 +164,7 @@ npm run db:seed:demo
 npm run dev
 ```
 
-Seed và server tự đọc `DATABASE_URL` từ `server/.env`. Server chạy ở cổng `3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` xác nhận backend kết nối được PostgreSQL. Tài khoản demo mặc định: `member@blownexus.test` / `MemberDemo123!` và `bcn@blownexus.test` / `BcnDemo123!`.
+Seed và server tự đọc `DATABASE_URL` từ `server/.env`. Server chạy ở cổng `3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` xác nhận backend kết nối được PostgreSQL. Tài khoản demo mặc định xem ở bảng mục **Tài khoản demo** phía trên (`member@blownexus.test`, `bcn@blownexus.test`, `owner@blownexus.test`).
 
 ### 3. Chạy Android Emulator
 

@@ -56,7 +56,15 @@ npm run db:seed:demo   # tạo tài khoản demo để đăng nhập
 npm run dev
 ```
 
-Backend chạy ở `http://localhost:3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` nghĩa là API đã kết nối PostgreSQL. Tài khoản demo mặc định: `member@blownexus.test` / `MemberDemo123!` và `bcn@blownexus.test` / `BcnDemo123!`.
+Backend chạy ở `http://localhost:3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` nghĩa là API đã kết nối PostgreSQL.
+
+Tài khoản demo mặc định:
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Thành viên | `member@blownexus.test` | `MemberDemo123!` |
+| Ban điều hành | `bcn@blownexus.test` | `BcnDemo123!` |
+| Chủ nhiệm | `owner@blownexus.test` | `OwnerDemo123!` |
 
 ### 3. Chạy ứng dụng Android
 
