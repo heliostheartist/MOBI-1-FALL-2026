@@ -27,11 +27,41 @@ Ví dụ: `feat(t1): adding UI xml`, `fix(d4): reject duplicate check-ins`, `doc
 
 ## Chạy ứng dụng Android với backend local
 
-Để đăng nhập và dùng các chức năng gọi API, cần chạy PostgreSQL, backend rồi mới chạy ứng dụng Android:
+Để app đăng nhập và gọi API được, khởi động PostgreSQL, backend rồi mới chạy Android.
 
-1. Tạo database PostgreSQL tên `blownexus`, rồi cấu hình `DATABASE_URL` và `JWT_SECRET` trong `server/.env` (xem hướng dẫn chi tiết tại [server/README.md](server/README.md)).
-2. Khởi tạo bảng theo thứ tự `server/sql/base_schema.sql`, `server/sql/auth_schema.sql`, `server/sql/member_indexes.sql`; sau đó cài dependency, tạo tài khoản demo và khởi động backend.
-3. Mở `http://localhost:3000/health` để kiểm tra backend trả trạng thái `ok`.
-4. Mở thư mục `android` bằng Android Studio, chờ Gradle sync, rồi chạy cấu hình app trên emulator. Debug URL mặc định đã trỏ tới `http://10.0.2.2:3000/api/v1/` để emulator gọi backend trên máy tính.
+### 1. Tạo database và cấu hình backend
 
-Nếu chạy trên điện thoại thật, đặt `API_BASE_URL_DEBUG` trong `android/gradle.properties` thành `http://<IP-LAN-máy-chạy-backend>:3000/api/v1/`; điện thoại và máy chạy backend cần cùng mạng. Có thể đăng nhập bằng tài khoản demo sau khi seed database. Xem lệnh cụ thể, cách cấu hình thiết bị thật và xử lý sự cố ở [hướng dẫn backend](server/README.md#chạy-backend-rồi-kết-nối-ứng-dụng-android-local).
+Cài và khởi động PostgreSQL, tạo database `blownexus`, rồi tạo `server/.env`:
+
+```dotenv
+DATABASE_URL=postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus
+JWT_SECRET=chuoi-bi-mat-ngau-nhien-cua-ban
+PORT=3000
+```
+
+Thay tên người dùng/mật khẩu cho đúng máy của bạn. Từ thư mục gốc repo, tạo các bảng theo thứ tự:
+
+```bash
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/base_schema.sql
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/auth_schema.sql
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/member_indexes.sql
+```
+
+### 2. Seed dữ liệu mẫu và chạy backend
+
+```bash
+cd server
+npm install
+npm run db:seed:demo   # tạo tài khoản demo để đăng nhập
+npm run dev
+```
+
+Backend chạy ở `http://localhost:3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` nghĩa là API đã kết nối PostgreSQL. Tài khoản demo mặc định: `member@blownexus.test` / `MemberDemo123!` và `bcn@blownexus.test` / `BcnDemo123!`.
+
+### 3. Chạy ứng dụng Android
+
+Mở thư mục `android` bằng Android Studio, đợi Gradle sync, chọn Android Emulator rồi chạy app. URL debug mặc định trong `android/gradle.properties` là `http://10.0.2.2:3000/api/v1/`; `10.0.2.2` giúp emulator gọi backend đang chạy trên máy tính.
+
+Trên điện thoại thật, kết nối điện thoại và máy tính vào cùng Wi-Fi. Đổi `API_BASE_URL_DEBUG` trong `android/gradle.properties` thành `http://<IP-LAN-máy-chạy-backend>:3000/api/v1/`. Không dùng `localhost` trong URL của app vì nó sẽ trỏ vào chính điện thoại/emulator. Đặt thêm `PUBLIC_URL=http://<IP-LAN-máy-chạy-backend>:3000` trong `server/.env` nếu cần tải ảnh đại diện.
+
+Xem hướng dẫn cấu hình đầy đủ, endpoint, email đặt lại mật khẩu và xử lý lỗi kết nối tại [server/README.md](server/README.md#chạy-backend-rồi-kết-nối-ứng-dụng-android-local).
