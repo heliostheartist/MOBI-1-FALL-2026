@@ -33,6 +33,8 @@ data class MembersUiState(
     val role: String? = null,
     val status: String? = "active",
     val departments: List<DepartmentSummaryDto> = emptyList(),
+    val departmentsLoading: Boolean = false,
+    val departmentsError: ApiError? = null,
     val selectedDetail: MemberDetailDto? = null,
     val detailLoading: Boolean = false,
     val detailError: ApiError? = null,
@@ -41,6 +43,8 @@ data class MembersUiState(
 
 sealed interface MembersEvent {
     data class MemberSaved(val member: MemberDetailDto, val isEdit: Boolean) : MembersEvent
+    data class DepartmentSaved(val department: DepartmentSummaryDto, val isEdit: Boolean) : MembersEvent
+    data class DepartmentDeleted(val departmentId: Int) : MembersEvent
     data class Error(val error: ApiError) : MembersEvent
 }
 
@@ -57,9 +61,68 @@ class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
 
     fun loadDepartments() {
         viewModelScope.launch {
+            _state.update { it.copy(departmentsLoading = true, departmentsError = null) }
             when (val res = repo.listDepartments()) {
-                is ApiResult.Success -> _state.update { it.copy(departments = res.value) }
-                is ApiResult.Failure -> Unit
+                is ApiResult.Success -> _state.update {
+                    it.copy(departments = res.value, departmentsLoading = false, departmentsError = null)
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(departmentsLoading = false, departmentsError = res.error)
+                }
+            }
+        }
+    }
+
+    fun createDepartment(name: String, description: String?) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.createDepartment(name.trim(), description?.trim()?.takeIf { it.isNotEmpty() })) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false) }
+                    loadDepartments()
+                    _events.tryEmit(MembersEvent.DepartmentSaved(res.value, isEdit = false))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun updateDepartment(id: Int, name: String, description: String?) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.updateDepartment(id, name.trim(), description?.trim()?.takeIf { it.isNotEmpty() })) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false) }
+                    loadDepartments()
+                    _events.tryEmit(MembersEvent.DepartmentSaved(res.value, isEdit = true))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun deleteDepartment(id: Int) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.deleteDepartment(id)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false) }
+                    loadDepartments()
+                    _events.tryEmit(MembersEvent.DepartmentDeleted(id))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
             }
         }
     }

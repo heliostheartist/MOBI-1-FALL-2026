@@ -90,3 +90,13 @@ data class DepartmentSummaryDto(
     @SerializedName("member_count") val memberCount: Int = 0,
 )
 
+data class CreateDepartmentRequest(
+    val name: String,
+    val description: String?,
+)
+
+data class UpdateDepartmentRequest(
+    val name: String,
+    val description: String?,
+)
+

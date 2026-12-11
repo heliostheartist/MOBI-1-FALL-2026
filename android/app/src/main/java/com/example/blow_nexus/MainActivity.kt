@@ -63,13 +63,6 @@ class MainActivity : AppCompatActivity() {
         viewModelFactory { initializer { MembersViewModel(appContainer.membersRepository) } }
     }
     private val notificationsVm: NotificationsViewModel by viewModels()
-
-    private val fallbackTeams = mutableListOf(
-        ClubTeam(null, "Ban Truyền thông", "Trưởng ban: Nguyễn Minh Thư", mutableListOf("Trần Huỳnh Long", "Phạm Đăng Hoàng Thiên"), 48, "Nguyễn Minh Thư"),
-        ClubTeam(null, "Ban Kỹ thuật", "Trưởng ban: Phạm Đăng Hoàng Thiên", mutableListOf("Phạm Đăng Hoàng Thiên", "Trần Thành Đạt"), 36, "Phạm Đăng Hoàng Thiên"),
-        ClubTeam(null, "Ban Hậu cần", "Trưởng ban: Lê Hoàng Nam", mutableListOf("Hồ Ngọc Vân Anh"), 16, "Lê Hoàng Nam"),
-        ClubTeam(null, "Ban Sự kiện", "Trưởng ban: Trần Nguyễn Phương Vy", mutableListOf("Trần Nguyễn Phương Vy"), 28, "Trần Nguyễn Phương Vy")
-    )
     private lateinit var container: FrameLayout
     private lateinit var bottomNav: View
     private var selectedTeam: ClubTeam? = null
@@ -99,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     private var memberFormView: View? = null
     private var teamsView: View? = null
     private var teamDetailView: View? = null
+    private var teamFormView: View? = null
     private var editingMemberId: Int? = null
     private var selectedLeaveRequest: LeaveRequestDto? = null
 
@@ -134,7 +128,8 @@ class MainActivity : AppCompatActivity() {
             membersVm.state.collect { state ->
                 when (activeScreen) {
                     "teams" -> teamsView?.let { renderTeams(it, state) }
-                    "team_detail" -> teamDetailView?.let { v -> selectedTeam?.let { renderTeamDetailMembers(v, it, state) } }
+                    "team_detail" -> teamDetailView?.let { v -> selectedTeam?.let { renderTeamDetail(v, it, state) } }
+                    "team_form" -> teamFormView?.let { renderTeamFormState(it, state) }
                     "members" -> memberListView?.let { renderMembers(it, state) }
                     "detail" -> memberDetailView?.let { renderMemberDetail(it, state) }
                     "form" -> memberFormView?.let { renderFormState(it, state) }
@@ -156,6 +151,36 @@ class MainActivity : AppCompatActivity() {
                         ).show()
                         if (event.isEdit) showDetail(event.member.id) else showList()
                     }
+                    is MembersEvent.DepartmentSaved -> {
+                        teamFormView?.let { v ->
+                            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                                .hideSoftInputFromWindow(v.windowToken, 0)
+                        }
+                        Toast.makeText(
+                            this@MainActivity,
+                            if (event.isEdit) "Đã cập nhật ban" else "Đã tạo ban mới",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        if (event.isEdit) {
+                            val updated = ClubTeam(
+                                id = event.department.id,
+                                name = event.department.name,
+                                description = event.department.description.orEmpty(),
+                                members = mutableListOf(),
+                                memberCount = event.department.memberCount,
+                                leader = "",
+                            )
+                            selectedTeam = updated
+                            showTeamDetail(updated)
+                        } else {
+                            showTeams()
+                        }
+                    }
+                    is MembersEvent.DepartmentDeleted -> {
+                        selectedTeam = null
+                        Toast.makeText(this@MainActivity, "Đã xóa ban", Toast.LENGTH_SHORT).show()
+                        showTeams()
+                    }
                     is MembersEvent.Error -> {
                         Toast.makeText(this@MainActivity, event.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
                     }
@@ -168,12 +193,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun currentTeams(state: MembersUiState): List<ClubTeam> {
-        if (state.departments.isEmpty()) return fallbackTeams
         return state.departments.map { d ->
             ClubTeam(
                 id = d.id,
                 name = d.name,
-                description = d.description?.takeIf { it.isNotBlank() } ?: "Ban chuyên môn Blow Nexus",
+                description = d.description.orEmpty(),
                 members = mutableListOf(),
                 memberCount = d.memberCount,
                 leader = "",
@@ -205,13 +229,15 @@ class MainActivity : AppCompatActivity() {
         removeManagedEvents()
         screenBack = null
         activeScreen = "teams"
-        memberListView = null; memberDetailView = null; memberFormView = null
+        memberListView = null; memberDetailView = null; memberFormView = null; teamDetailView = null; teamFormView = null
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_teams)
         val view = layoutInflater.inflate(R.layout.qt_screen_teams, container, false)
         teamsView = view
         container.removeAllViews(); container.addView(view)
-        view.findViewById<TextView>(R.id.add_team).setOnClickListener { showTeamForm(null) }
+        val addTeamBtn = view.findViewById<TextView>(R.id.add_team)
+        addTeamBtn.visibility = if (appContainer.session.isOwner) View.VISIBLE else View.GONE
+        addTeamBtn.setOnClickListener { showTeamForm(null) }
         renderTeams(view, membersVm.state.value)
         membersVm.loadDepartments()
     }
@@ -222,10 +248,35 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.team_count).text = "$totalMembers thành viên · ${teams.size} ban chuyên môn"
         val list = view.findViewById<LinearLayout>(R.id.team_list)
         list.removeAllViews()
+        if (state.departmentsLoading && teams.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "Đang tải danh sách ban..."
+                setTextColor(getColor(R.color.muted))
+                setPadding(4, 24, 4, 24)
+            })
+            return
+        }
+        if (state.departmentsError != null && teams.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "${state.departmentsError.toMessage(this@MainActivity)}\nChạm để thử lại"
+                setTextColor(getColor(R.color.danger))
+                setPadding(4, 24, 4, 24)
+                setOnClickListener { membersVm.loadDepartments() }
+            })
+            return
+        }
+        if (teams.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = "Chưa có ban chuyên môn nào"
+                setTextColor(getColor(R.color.muted))
+                setPadding(4, 24, 4, 24)
+            })
+            return
+        }
         teams.forEach { team ->
             val card = layoutInflater.inflate(R.layout.qt_item_team, list, false)
             card.findViewById<TextView>(R.id.team_name).text = team.name
-            card.findViewById<TextView>(R.id.team_summary).text = team.description
+            card.findViewById<TextView>(R.id.team_summary).text = team.description.ifBlank { "Ban chuyên môn Blow Nexus" }
             card.findViewById<TextView>(R.id.team_member_count).text = team.memberCount.toString()
             card.setOnClickListener { selectedTeam = team; showTeamDetail(team) }
             list.addView(card)
@@ -234,27 +285,51 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTeamForm(team: ClubTeam?) {
         activeScreen = "team_form"
-        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
+        teamsView = null; teamDetailView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_team_form, container, false)
+        teamFormView = view
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.team_form_title).text = if (team == null) "Tạo ban mới" else "Sửa thông tin ban"
         view.findViewById<TextView>(R.id.team_form_back).setOnClickListener { if (team == null) showTeams() else showTeamDetail(team) }
-        view.findViewById<EditText>(R.id.team_form_name).setText(team?.name?.removePrefix("Ban ").orEmpty())
-        view.findViewById<EditText>(R.id.team_form_description).setText(team?.description.orEmpty())
+        val nameInput = view.findViewById<EditText>(R.id.team_form_name)
+        val descInput = view.findViewById<EditText>(R.id.team_form_description)
+        nameInput.setText(team?.name.orEmpty())
+        descInput.setText(team?.description.orEmpty())
         view.findViewById<Button>(R.id.save_team).setOnClickListener {
-            val name = view.findViewById<EditText>(R.id.team_form_name).text.toString().trim()
-            val description = view.findViewById<EditText>(R.id.team_form_description).text.toString().trim()
-            if (name.isBlank()) { view.findViewById<EditText>(R.id.team_form_name).error = "Nhập tên ban"; return@setOnClickListener }
-            if (team == null) fallbackTeams.add(ClubTeam(null, "Ban $name", description, mutableListOf(), 0, "Chưa có Trưởng ban")) else { team.name = "Ban $name"; team.description = description }
-            Toast.makeText(this, if (team == null) "Đã tạo ban" else "Đã cập nhật ban", Toast.LENGTH_SHORT).show()
-            showTeams()
+            val name = nameInput.text.toString().trim()
+            val description = descInput.text.toString().trim()
+            if (name.isBlank()) {
+                nameInput.error = "Nhập tên ban"
+                return@setOnClickListener
+            }
+            if (name.length > 120) {
+                nameInput.error = "Tên ban tối đa 120 ký tự"
+                return@setOnClickListener
+            }
+            if (description.length > 500) {
+                descInput.error = "Mô tả tối đa 500 ký tự"
+                return@setOnClickListener
+            }
+            val id = team?.id
+            if (id == null) {
+                membersVm.createDepartment(name, description.ifBlank { null })
+            } else {
+                membersVm.updateDepartment(id, name, description.ifBlank { null })
+            }
         }
+        renderTeamFormState(view, membersVm.state.value)
+    }
+
+    private fun renderTeamFormState(view: View, state: MembersUiState) {
+        val btn = view.findViewById<Button>(R.id.save_team)
+        btn.isEnabled = !state.saving
+        btn.text = if (state.saving) "Đang lưu..." else "Lưu thông tin ban"
     }
 
     private fun showTeamDetail(team: ClubTeam) {
         activeScreen = "team_detail"
-        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
+        teamsView = null; teamFormView = null; memberListView = null; memberDetailView = null; memberFormView = null
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_team_detail, container, false)
         teamDetailView = view
@@ -262,16 +337,48 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.team_detail_back).setOnClickListener { showTeams() }
         view.findViewById<TextView>(R.id.team_detail_name).text = team.name
         view.findViewById<TextView>(R.id.team_detail_description).text = team.description.ifBlank { "Chưa có mô tả cho ban này." }
-        view.findViewById<TextView>(R.id.edit_team).setOnClickListener { showTeamForm(team) }
-        view.findViewById<TextView>(R.id.assign_member).setOnClickListener { showTeamMembers(team) }
+        val isOwner = appContainer.session.isOwner
+        val editBtn = view.findViewById<Button>(R.id.edit_team)
+        editBtn.visibility = if (isOwner && team.id != null) View.VISIBLE else View.GONE
+        editBtn.setOnClickListener { showTeamForm(selectedTeam ?: team) }
+        view.findViewById<Button>(R.id.assign_member).setOnClickListener { showTeamMembers(selectedTeam ?: team) }
+        val deleteBtn = view.findViewById<Button>(R.id.delete_team)
+        deleteBtn.visibility = if (isOwner && team.id != null) View.VISIBLE else View.GONE
+        deleteBtn.setOnClickListener { confirmDeleteTeam(selectedTeam ?: team) }
         view.findViewById<Button>(R.id.open_team_member_list).setOnClickListener {
-            membersVm.setDepartmentFilter(team.id, if (team.id != null) team.name else "Tất cả ban")
+            val current = selectedTeam ?: team
+            membersVm.setDepartmentFilter(current.id, if (current.id != null) current.name else "Tất cả ban")
             showList()
         }
         if (team.id != null) {
             membersVm.setDepartmentFilter(team.id, team.name)
         }
-        renderTeamDetailMembers(view, team, membersVm.state.value)
+        renderTeamDetail(view, team, membersVm.state.value)
+    }
+
+    private fun confirmDeleteTeam(team: ClubTeam) {
+        val id = team.id ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Xóa ban")
+            .setMessage("Bạn có chắc muốn xóa \"${team.name}\"? Chỉ có thể xóa ban không còn thành viên.")
+            .setNegativeButton("Hủy", null)
+            .setPositiveButton("Xóa") { _, _ ->
+                membersVm.deleteDepartment(id)
+            }
+            .show()
+    }
+
+    private fun renderTeamDetail(view: View, team: ClubTeam, state: MembersUiState) {
+        val latest = team.id?.let { id -> state.departments.firstOrNull { it.id == id } }
+        if (latest != null) {
+            team.name = latest.name
+            team.description = latest.description.orEmpty()
+            view.findViewById<TextView>(R.id.team_detail_name).text = latest.name
+            view.findViewById<TextView>(R.id.team_detail_description).text =
+                latest.description?.takeIf { it.isNotBlank() } ?: "Chưa có mô tả cho ban này."
+        }
+        view.findViewById<Button>(R.id.delete_team).isEnabled = !state.saving
+        renderTeamDetailMembers(view, team, state)
     }
 
     private fun positionLabel(position: String?) = when (position?.uppercase()) {
@@ -599,6 +706,12 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.qt_screen_admin_account, container, false)
         container.removeAllViews(); container.addView(view)
 
+        val isOwner = appContainer.session.isOwner
+        view.findViewById<TextView>(R.id.admin_screen_title).text =
+            if (isOwner) "Tài khoản Chủ nhiệm" else "Tài khoản Ban điều hành"
+        view.findViewById<View>(R.id.owner_only_section).visibility =
+            if (isOwner) View.VISIBLE else View.GONE
+
         appContainer.session.user.value?.let { user ->
             val initials = user.fullName.trim().split(Regex("\\s+"))
                 .takeLast(2).mapNotNull { it.firstOrNull()?.uppercaseChar()?.toString() }
@@ -610,9 +723,9 @@ class MainActivity : AppCompatActivity() {
             view.findViewById<TextView>(R.id.admin_email).text = user.email
         }
 
-        view.findViewById<Button>(R.id.open_locked_account).setOnClickListener { showLockedAccount() }
-        view.findViewById<Button>(R.id.open_leave_request).setOnClickListener { showLeaveClubAdmin() }
-        view.findViewById<Button>(R.id.open_chair_transfer).setOnClickListener { showChairTransfer() }
+        view.findViewById<View>(R.id.open_locked_account).setOnClickListener { showLockedAccount() }
+        view.findViewById<View>(R.id.open_leave_request).setOnClickListener { showLeaveClubAdmin() }
+        view.findViewById<View>(R.id.open_chair_transfer).setOnClickListener { showChairTransfer() }
         view.findViewById<Button>(R.id.btn_admin_logout).setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.logout_title)
