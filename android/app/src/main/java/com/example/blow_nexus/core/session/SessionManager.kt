@@ -32,7 +32,8 @@ class SessionManager(
     val events: SharedFlow<SessionEndReason> = _events.asSharedFlow()
 
     val isLoggedIn: Boolean get() = _token.value != null && _user.value != null
-    val isAdmin: Boolean get() = _user.value?.role.let { it == "owner" || it == "exec" }
+    val isPending: Boolean get() = _user.value?.status == "pending"
+    val isAdmin: Boolean get() = _user.value?.let { (it.role == "owner" || it.role == "exec") && it.status == "active" } == true
 
     fun save(token: String, user: UserDto) {
         prefs.edit().putString(KEY_TOKEN, token).putString(KEY_USER, gson.toJson(user)).apply()

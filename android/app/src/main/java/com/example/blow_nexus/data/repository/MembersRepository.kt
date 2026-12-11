@@ -8,6 +8,7 @@ import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
+import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
 
 class MembersRepository(
     private val api: MembersApi,
@@ -39,6 +40,9 @@ class MembersRepository(
 
     suspend fun updateMember(id: Int, request: UpdateMemberRequest): ApiResult<MemberDetailDto> =
         caller.call { api.updateMember(id, request).data }
+
+    suspend fun updateMemberStatus(id: Int, status: String): ApiResult<MemberDetailDto> =
+        caller.call { api.updateMemberStatus(id, UpdateMemberStatusRequest(status)).data }
 
     suspend fun listDepartments(): ApiResult<List<DepartmentSummaryDto>> =
         caller.call { api.listDepartments().data }
