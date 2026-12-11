@@ -19,5 +19,6 @@
     <Button android:id="@+id/open_locked_account" android:layout_width="match_parent" android:layout_height="52dp" android:backgroundTint="@color/white" android:text="Tài khoản đã khóa   →" android:textAllCaps="false" android:textColor="@color/ink" android:textSize="14sp" />
     <Button android:id="@+id/open_chair_transfer" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:backgroundTint="@color/white" android:text="Chuyển giao Chủ nhiệm   →" android:textAllCaps="false" android:textColor="@color/ink" android:textSize="14sp" />
     <Button android:id="@+id/btn_admin_logout" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="20dp" android:backgroundTint="@color/danger_bg" android:text="@string/logout" android:textAllCaps="false" android:textColor="@color/danger" android:textSize="14sp" android:textStyle="bold" />
-    <Button android:id="@+id/open_leave_club_approval" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:backgroundTint="@color/white" android:text="Duyệt đơn xin rời CLB   →" android:textAllCaps="false" android:textColor="@color/ink" android:textSize="14sp" />
+    <Button android:id="@+id/open_leave_request" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:backgroundTint="@color/chip_bg" android:text="Đơn xin rời CLB đang chờ   →" android:textAllCaps="false" android:textColor="@color/primary" android:textSize="14sp" />
 </LinearLayout>
+

@@ -1,0 +1,67 @@
+### Dùng với extension "REST Client" của VS Code. Thay token bằng kết quả `npm run token -- 1 BDH` / `-- 2 MEMBER`
+@base = http://localhost:3000
+@admin = DAN_TOKEN_BDH_VAO_DAY
+@member = DAN_TOKEN_MEMBER_VAO_DAY
+
+### Danh sách sắp diễn ra
+GET {{base}}/api/events?status=upcoming
+Authorization: Bearer {{member}}
+
+### Chi tiết
+GET {{base}}/api/events/1
+Authorization: Bearer {{member}}
+
+### Tạo (BĐH)
+POST {{base}}/api/events
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{
+  "name": "Workshop kỹ năng làm việc nhóm",
+  "description": "Thực hành giao tiếp và giải quyết vấn đề.",
+  "location": "Phòng A.301 · Khu A",
+  "start_at": "2026-12-21T08:00:00+07:00",
+  "end_at": "2026-12-21T11:00:00+07:00",
+  "register_deadline": "2026-12-20T18:00:00+07:00",
+  "capacity": 60
+}
+
+### Sửa (BĐH)
+PUT {{base}}/api/events/1
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "location": "Hội trường B" }
+
+### Hủy (BĐH)
+POST {{base}}/api/events/2/cancel
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "reason": "Trùng lịch thi" }
+
+### ---- V3: đăng ký (dùng token thành viên) ----
+POST {{base}}/api/events/1/registrations
+Authorization: Bearer {{member}}
+
+###
+DELETE {{base}}/api/events/1/registrations/me
+Authorization: Bearer {{member}}
+
+### Danh sách đăng ký (BĐH)
+GET {{base}}/api/events/1/registrations
+Authorization: Bearer {{admin}}
+
+### ---- V5: thông báo của tôi ----
+GET {{base}}/api/notifications?unread=true
+Authorization: Bearer {{member}}
+
+###
+POST {{base}}/api/notifications/read-all
+Authorization: Bearer {{member}}
+
+### ---- Đăng nhập thử (DEV_LOGIN=true) ----
+POST {{base}}/api/dev/login
+Content-Type: application/json
+
+{ "user_id": 2 }

@@ -1,0 +1,18 @@
+<!-- Thêm vào AndroidManifest.xml -->
+<uses-permission android:name="android.permission.INTERNET" />
+
+<application
+    android:theme="@style/Theme.Clb"
+    android:usesCleartextTraffic="true"   <!-- cho phép http:// khi chạy thử với server trên máy tính -->
+    ... >
+
+    <activity android:name=".EventListActivity" android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+    <activity android:name=".EventDetailActivity" />
+    <activity android:name=".EventFormActivity" android:windowSoftInputMode="adjustResize" />
+    <activity android:name=".RegistrationListActivity" />
+</application>
