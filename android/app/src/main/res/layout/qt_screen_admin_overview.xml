@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screen_bg"
+    android:fillViewport="true"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/overview_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tổng quan CLB"
+            android:textColor="@color/ink"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Ban chủ nhiệm · Tháng 11, 2026"
+            android:textColor="@color/muted"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/bg_navy_card"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="BLOW NEXUS  /  THÁNG 11"
+                android:textColor="#8DE2F0"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Cộng đồng đang\nlớn lên mỗi ngày."
+                android:textColor="@color/white"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Dữ liệu cập nhật lúc 09:41 hôm nay"
+                android:textColor="#D1E2E9"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="68dp" android:layout_weight="1" android:background="@drawable/bg_white_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="6dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="128" android:textColor="@color/brand_primary" android:textSize="22sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Thành viên" android:textColor="@color/muted" android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="68dp" android:layout_weight="1" android:layout_marginStart="10dp" android:background="@drawable/bg_white_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="6dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="03" android:textColor="@color/brand_primary" android:textSize="22sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sắp diễn ra" android:textColor="@color/muted" android:textSize="9sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="68dp" android:layout_weight="1" android:layout_marginStart="10dp" android:background="@drawable/bg_white_card" android:gravity="center_vertical" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="6dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="81%" android:textColor="@color/brand_primary" android:textSize="22sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tham gia TB" android:textColor="@color/muted" android:textSize="9sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Quản lý nhanh"
+            android:textColor="@color/ink"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_white_card"
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
+
+            <TextView android:id="@+id/overview_create_event" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical" android:text="Tạo sự kiện mới     →" android:textColor="@color/muted" android:textSize="11sp" />
+            <TextView android:id="@+id/overview_manage_teams" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical" android:text="Ban &amp; phân quyền     →" android:textColor="@color/muted" android:textSize="11sp" />
+            <TextView android:id="@+id/overview_compose_notice" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical" android:text="Soạn thông báo     →" android:textColor="@color/muted" android:textSize="11sp" />
+            <TextView android:id="@+id/overview_activity_stats" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical" android:text="Thống kê hoạt động     →" android:textColor="@color/muted" android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Sắp diễn ra"
+                android:textColor="@color/ink"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/overview_all_events"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Xem tất cả"
+                android:textColor="@color/primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_white_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
+
+            <LinearLayout
+                android:layout_width="52dp"
+                android:layout_height="60dp"
+                android:background="@drawable/bg_info_card"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="21" android:textColor="@color/brand_primary" android:textSize="22sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="THÁNG 11" android:textColor="@color/brand_primary" android:textSize="7sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Workshop kỹ năng\nlàm việc nhóm" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="08:00 – 11:00 · Phòng A.301" android:textColor="@color/muted" android:textSize="10sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="42/60 đã đăng ký · Còn 18 chỗ" android:textColor="@color/primary" android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
