@@ -61,6 +61,10 @@ data class UpdateMemberRequest(
     val phone: String?,
 )
 
+data class UpdateMemberStatusRequest(
+    val status: String,
+)
+
 data class DepartmentSummaryDto(
     val id: Int,
     val name: String,

@@ -6,8 +6,10 @@ import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
+import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -34,6 +36,12 @@ interface MembersApi {
     suspend fun updateMember(
         @Path("id") id: Int,
         @Body body: UpdateMemberRequest,
+    ): DataEnvelope<MemberDetailDto>
+
+    @PATCH("members/{id}/status")
+    suspend fun updateMemberStatus(
+        @Path("id") id: Int,
+        @Body body: UpdateMemberStatusRequest,
     ): DataEnvelope<MemberDetailDto>
 
     @GET("departments")

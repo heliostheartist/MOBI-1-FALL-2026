@@ -60,6 +60,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Chặn thành viên thường hoặc tài khoản chưa duyệt (pending) truy cập giao diện quản trị.
+        if (!appContainer.session.isLoggedIn || !appContainer.session.isAdmin) {
+            Toast.makeText(this, R.string.error_not_admin, Toast.LENGTH_LONG).show()
+            NexusActivity.restartToAuth(this)
+            return
+        }
+
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         container = findViewById(R.id.screen_container)
@@ -546,7 +554,19 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.detail_email).text = "Email     ${member.email}"
         view.findViewById<TextView>(R.id.detail_phone).text = "Điện thoại     ${member.phone ?: "Chưa cập nhật"}"
         view.findViewById<TextView>(R.id.detail_department).text = "Ban     $deptNames"
-        view.findViewById<TextView>(R.id.detail_status).text = "Trạng thái     ${statusLabel(member.status)}"
+        view.findViewById<TextView>(R.id.detail_status).apply {
+            text = "Trạng thái     ${statusLabel(member.status)}   (Đổi)"
+            setOnClickListener {
+                val labels = listOf("Hoạt động", "Chờ duyệt", "Đã rời", "Bị khóa")
+                val values = listOf("active", "pending", "left", "locked")
+                chooseFilter("Đổi trạng thái thành viên", labels) { idx ->
+                    val nextStatus = values[idx]
+                    if (nextStatus != member.status) {
+                        membersVm.updateMemberStatus(member.id, nextStatus)
+                    }
+                }
+            }
+        }
         view.findViewById<TextView>(R.id.detail_registered).text = "Đã đăng ký\n$registered sự kiện"
         view.findViewById<TextView>(R.id.detail_attended).text = "Đã tham gia\n$attended sự kiện"
         view.findViewById<Button>(R.id.open_member_permissions).setOnClickListener { showRolePermission(member) }

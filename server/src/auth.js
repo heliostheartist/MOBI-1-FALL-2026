@@ -97,10 +97,28 @@ export function createAuthMiddleware({ pool, jwtSecret }) {
   });
 }
 
+export function requireActiveMember(req, res, next) {
+  if (req.user?.status === 'pending') {
+    return error(res, 403, 'ACCOUNT_NOT_APPROVED', 'Tài khoản đang chờ duyệt, chưa thể sử dụng tính năng này');
+  }
+  if (req.user?.status !== 'active') {
+    return error(res, 403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa');
+  }
+  return next();
+}
+
 export function requireRole(...roles) {
-  return (req, res, next) => roles.includes(req.user?.role)
-    ? next()
-    : error(res, 403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
+  return (req, res, next) => {
+    if (req.user?.status === 'pending') {
+      return error(res, 403, 'ACCOUNT_NOT_APPROVED', 'Tài khoản đang chờ duyệt, chưa thể sử dụng tính năng quản trị');
+    }
+    if (req.user?.status !== 'active') {
+      return error(res, 403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa');
+    }
+    return roles.includes(req.user?.role)
+      ? next()
+      : error(res, 403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này');
+  };
 }
 
 export function createAuthRouter({ pool, jwtSecret, mailer, uploadDir, publicUrl }) {
