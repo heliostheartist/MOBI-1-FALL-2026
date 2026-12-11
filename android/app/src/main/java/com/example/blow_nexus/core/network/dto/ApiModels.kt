@@ -58,3 +58,13 @@ data class HistoryItemDto(
     val attended: Boolean?,
     @SerializedName("checked_in_at") val checkedInAt: String?,
 )
+
+data class AttendanceCheckInRequest(val token: String)
+data class AttendanceCheckInResult(
+    @SerializedName("event_id") val eventId: Int,
+    @SerializedName("event_title") val eventTitle: String,
+    @SerializedName("user_id") val userId: Int,
+    @SerializedName("full_name") val fullName: String?,
+    @SerializedName("student_id") val studentId: String?,
+    @SerializedName("checked_in_at") val checkedInAt: String,
+)

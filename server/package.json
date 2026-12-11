@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "db:seed:demo": "node src/seed-demo.js"
+    "db:seed:demo": "node src/seed-demo.js",
+    "db:attendance": "node src/apply-attendance-migration.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

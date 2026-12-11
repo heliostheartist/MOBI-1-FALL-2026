@@ -103,3 +103,62 @@ Nếu thiếu `SMTP_HOST` hoặc `MAIL_FROM`, endpoint quên mật khẩu vẫn 
 Mật khẩu được băm bằng bcrypt. Access token JWT hết hạn sau 7 ngày; đổi/đặt lại mật khẩu tăng `token_version` để làm mất hiệu lực token cũ. Endpoint đăng nhập và quên mật khẩu giới hạn số lần thử trong bộ nhớ của từng tiến trình, nên khi chạy nhiều instance cần dùng bộ giới hạn dùng chung. Truy vấn SQL dùng tham số hóa; tìm kiếm và phân trang có giới hạn để tránh truy vấn quá tải.
 
 Để chạy bộ Postman, import `../docs/postman/members.postman_collection.json`, đặt `baseUrl` và `adminToken` của tài khoản `owner` hoặc `exec`, rồi chạy collection với cùng cơ sở dữ liệu.
+The API server connects to PostgreSQL; Android must call the API server and must never receive the database URL/password. This change uses the existing API JWT authentication. All database values are parameterized. Page size is capped at 100, and stable ordering by name and ID prevents members from shifting unpredictably between pages.
+
+## Attendance QR endpoints
+
+Apply `sql/attendance.sql` once after the shared `events` and `event_registrations` tables exist. It creates the private QR token store, adds `checked_in_at` and `check_in_method` to registrations, and enforces one registration row per event/user. The API checks `events.is_cancelled`; registrations have no `status` column in this schema. Until the actual profile table is mapped, roster/statistics responses identify members by `user_id`.
+
+- `POST /api/v1/events/:id/qr` (owner/exec): request a QR token; the Android admin screen requests `valid_minutes: 0.75` so it expires in 45 seconds. Creating another token revokes the previous token for that event.
+- `POST /api/v1/attendance` (active member): redeem the raw QR token. The API checks validity, event cancellation, registration, and existing check-in in a transaction; duplicate attempts return `409 ALREADY_CHECKED_IN`.
+- `POST /api/v1/events/:id/attendance/manual` and `GET /api/v1/events/:id/attendance` (owner/exec): record a manual check-in and return the registered roster with present/absent counts.
+- `GET /api/v1/me/history` (active member): return the authenticated member's registered events and attendance status.
+- `GET /api/v1/stats/events` and `GET /api/v1/stats/members` (owner/exec): return attendance totals and rates, optionally filtered by date.
+
+The Android build defaults to `http://10.0.2.2:3000/api/v1` and event ID `10`. Override them with Gradle properties `API_BASE_URL_DEBUG` or `API_BASE_URL_RELEASE`, and `ATTENDANCE_EVENT_ID` for another device or event. `AuthInterceptor` adds the JWT saved in the encrypted `SessionManager` preferences to authenticated requests.
+
+## Chạy backend rồi kết nối ứng dụng Android (local)
+
+Thực hiện theo thứ tự PostgreSQL → backend → ứng dụng Android. Các bước giả định PostgreSQL đã được cài và đang chạy trên máy phát triển.
+
+### 1. Tạo database và cấu hình backend
+
+Tạo database PostgreSQL tên `blownexus` (ví dụ bằng `createdb blownexus`), rồi tạo `server/.env`:
+
+```dotenv
+DATABASE_URL=postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus
+JWT_SECRET=thay-bang-chuoi-bi-mat-ngau-nhien
+PORT=3000
+```
+
+Thay thông tin kết nối theo cấu hình PostgreSQL trên máy bạn; URL-encode các ký tự đặc biệt trong mật khẩu. Từ thư mục gốc repo, áp dụng schema bằng cùng connection string:
+
+```bash
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/base_schema.sql
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/auth_schema.sql
+psql "postgresql://TEN_NGUOI_DUNG:MAT_KHAU@localhost:5432/blownexus" -f server/sql/member_indexes.sql
+```
+
+Chạy ba file đúng thứ tự. Nếu dùng database hiện có, xử lý các email trùng không phân biệt hoa thường trước khi áp dụng `auth_schema.sql`.
+
+### 2. Tạo tài khoản demo và chạy backend
+
+```bash
+cd server
+npm install
+npm run db:attendance
+npm run db:seed:demo
+npm run dev
+```
+
+Seed và server tự đọc `DATABASE_URL` từ `server/.env`. Server chạy ở cổng `3000`. Mở `http://localhost:3000/health`; phản hồi `{"data":{"status":"ok"}}` xác nhận backend kết nối được PostgreSQL. Tài khoản demo mặc định: `member@blownexus.test` / `MemberDemo123!` và `bcn@blownexus.test` / `BcnDemo123!`.
+
+### 3. Chạy Android Emulator
+
+Mở thư mục `android` trong Android Studio, chờ Gradle sync hoàn tất, rồi chạy app trên emulator. `android/gradle.properties` đã đặt `API_BASE_URL_DEBUG=http://10.0.2.2:3000/api/v1/`; `10.0.2.2` là địa chỉ để emulator gọi máy tính đang chạy backend. Để tải ảnh đại diện, thêm `PUBLIC_URL=http://10.0.2.2:3000` vào `server/.env` rồi khởi động lại server.
+
+### 4. Chạy trên điện thoại thật
+
+Cho điện thoại và máy tính chạy backend vào cùng mạng Wi-Fi. Lấy IP LAN của máy tính, ví dụ `192.168.1.20`, rồi đổi `API_BASE_URL_DEBUG` trong `android/gradle.properties` thành `http://192.168.1.20:3000/api/v1/`. Đặt `PUBLIC_URL=http://192.168.1.20:3000` trong `server/.env` để ảnh đại diện truy cập được. Mở cổng `3000` qua firewall nếu cần, rồi chạy lại backend và app.
+
+Nếu app không kết nối được, mở `/health` trên máy tính trước, xác nhận server đang chạy ở cổng `3000`, rồi kiểm tra địa chỉ API theo thiết bị. Không dùng `localhost` trong URL API của app: trên app, địa chỉ đó trỏ về chính emulator hoặc điện thoại.

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAuthMiddleware, createAuthRouter, requireRole } from './auth.js';
 import { createMembersRouter } from './members.js';
+import { createAttendanceRouter } from './attendance.js';
 
 const { Pool } = pg;
 const app = express();
@@ -45,11 +46,27 @@ app.get('/', (req, res) => res.type('html').send(`<!doctype html>
 app.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
 const authenticate = createAuthMiddleware({ pool, jwtSecret });
 app.use('/api/v1', createAuthRouter({ pool, jwtSecret, mailer, uploadDir, publicUrl: process.env.PUBLIC_URL }));
+app.get('/api/v1/departments', authenticate, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT d.id, d.name, d.description,
+              COUNT(dm.user_id)::int AS member_count
+       FROM departments d
+       LEFT JOIN department_members dm ON dm.department_id = d.id
+       GROUP BY d.id
+       ORDER BY d.name ASC, d.id ASC`
+    );
+    res.json({ data: result.rows });
+  } catch (err) {
+    next(err);
+  }
+});
 app.use('/api/v1/members', createMembersRouter({
   pool,
   authenticate,
   requireAdmin: requireRole('owner', 'exec')
 }));
+app.use('/api/v1', createAttendanceRouter({ pool, authenticate }));
 app.use((error, req, res, next) => {
   console.error(error);
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Đã xảy ra lỗi máy chủ' } });
