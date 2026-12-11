@@ -43,8 +43,11 @@ CREATE TABLE IF NOT EXISTS public.events (
   location TEXT NOT NULL,
   start_time TIMESTAMPTZ NOT NULL,
   end_time TIMESTAMPTZ NOT NULL,
+  register_deadline TIMESTAMPTZ,
   capacity INTEGER NOT NULL CHECK (capacity > 0),
   status TEXT NOT NULL DEFAULT 'upcoming' CHECK (status IN ('upcoming', 'ongoing', 'ended', 'cancelled')),
+  cancelled_at TIMESTAMPTZ,
+  cancel_reason TEXT,
   created_by BIGINT REFERENCES public.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (end_time > start_time)
@@ -56,6 +59,7 @@ CREATE TABLE IF NOT EXISTS public.event_registrations (
   user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'registered' CHECK (status IN ('registered', 'cancelled')),
   registered_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  cancelled_at TIMESTAMPTZ,
   checked_in_at TIMESTAMPTZ,
   UNIQUE (event_id, user_id)
 );

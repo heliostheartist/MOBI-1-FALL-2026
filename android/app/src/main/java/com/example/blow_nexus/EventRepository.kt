@@ -10,9 +10,6 @@ data class NotificationPage(val items: List<NotificationDto>, val unread: Int)
 object EventRepository {
     private val api get() = ApiClient.api
 
-    suspend fun devLogin(userId: Int): ApiResult<DevLoginResponse> =
-        safeCall { api.devLogin(DevLoginRequest(userId)) }
-
     /** UC24: danh sách theo tab (lấy hết các trang, mỗi trang 50). */
     suspend fun events(filter: EventStatus, query: String): ApiResult<List<Event>> {
         val status = when (filter) {

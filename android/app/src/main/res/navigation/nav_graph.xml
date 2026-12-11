@@ -69,7 +69,7 @@
     <fragment
         android:id="@+id/eventsFragment"
         android:name="com.example.blow_nexus.ui.events.EventsFragment"
-        tools:layout="@layout/fragment_placeholder" />
+        tools:layout="@layout/activity_event_list" />
     <fragment
         android:id="@+id/scanFragment"
         android:name="com.example.blow_nexus.ui.scan.ScanFragment"

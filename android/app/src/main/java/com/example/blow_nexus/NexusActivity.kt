@@ -10,6 +10,7 @@ import com.example.blow_nexus.core.session.SessionEndReason
 import com.example.blow_nexus.core.di.appContainer
 import com.example.blow_nexus.core.ui.launchWhenStarted
 import com.example.blow_nexus.databinding.ActivityNexusBinding
+import com.example.clb.Session
 
 class NexusActivity : AppCompatActivity() {
 
@@ -23,6 +24,7 @@ class NexusActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Session.bind(session)
 
         // Nếu đã đăng nhập với quyền Ban chủ nhiệm, vào thẳng giao diện quản trị.
         if (savedInstanceState == null && session.isLoggedIn && session.isAdmin) {

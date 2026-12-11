@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createAuthMiddleware, createAuthRouter, requireRole } from './auth.js';
 import { createMembersRouter } from './members.js';
 import { createAttendanceRouter } from './attendance.js';
+import { createEventsRouter } from './events.js';
 
 const { Pool } = pg;
 const app = express();
@@ -46,6 +47,7 @@ app.get('/', (req, res) => res.type('html').send(`<!doctype html>
 app.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
 const authenticate = createAuthMiddleware({ pool, jwtSecret });
 app.use('/api/v1', createAuthRouter({ pool, jwtSecret, mailer, uploadDir, publicUrl: process.env.PUBLIC_URL }));
+app.use('/api/v1', createEventsRouter({ pool, authenticate }));
 app.get('/api/v1/departments', authenticate, async (req, res, next) => {
   try {
     const result = await pool.query(

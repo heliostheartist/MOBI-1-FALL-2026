@@ -62,9 +62,6 @@ class EventListActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnCreate).setOnClickListener {
             if (Session.isAdmin) startActivity(Intent(this, EventFormActivity::class.java))
         }
-        // Demo: nhấn giữ tiêu đề để đổi vai trò, dùng khi quay video cả 2 luồng
-        tv(R.id.tvTitle).setOnLongClickListener { vm.switchRole(); true }
-
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { vm.state.collect { render(it) } }
@@ -98,8 +95,6 @@ class EventListActivity : AppCompatActivity() {
         show(R.id.bellWrap, !admin)
         show(R.id.btnCreate, admin)
         show(R.id.chipScroll, !admin || SHOW_FILTER_FOR_ADMIN)
-        BottomNav.bind(this, admin)
-
         val chips = findViewById<ChipGroup>(R.id.chipGroupFilter)
         val chipId = when (s.filter) {
             EventStatus.ONGOING -> R.id.chipOngoing
