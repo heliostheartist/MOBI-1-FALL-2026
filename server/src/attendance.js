@@ -20,7 +20,8 @@ export function createAttendanceRouter({ pool, authenticate: sharedAuthenticate 
   });
   const member = (req, res, next) => {
     if (!['member', 'owner', 'exec'].includes(req.user?.role)) return fail(res, 403, 'FORBIDDEN', 'Tài khoản không có quyền điểm danh');
-    if (req.user?.status && req.user.status !== 'active') return fail(res, 403, 'ACCOUNT_DISABLED', 'Tài khoản chưa được phép điểm danh');
+    if (req.user?.status === 'pending') return fail(res, 403, 'ACCOUNT_NOT_APPROVED', 'Tài khoản đang chờ duyệt, chưa thể sử dụng tính năng này');
+    if (req.user?.status && req.user.status !== 'active') return fail(res, 403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa');
     next();
   };
   const admin = (req, res, next) => {
