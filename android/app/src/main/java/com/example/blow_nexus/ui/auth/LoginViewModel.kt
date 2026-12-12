@@ -46,7 +46,7 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
             when (val r = auth.login(email, password, requireAdmin)) {
                 is ApiResult.Success -> {
                     _state.value = LoginState()
-                    _events.send(LoginEvent.Success(r.value.role == "owner" || r.value.role == "exec"))
+                    _events.send(LoginEvent.Success(requireAdmin))
                 }
                 is ApiResult.Failure -> _state.value = LoginState(apiError = r.error)
             }
