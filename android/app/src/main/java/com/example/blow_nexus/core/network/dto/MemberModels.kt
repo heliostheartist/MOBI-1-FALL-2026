@@ -71,6 +71,23 @@ data class UpdateMemberRoleRequest(
     val role: String,
 )
 
+data class TransferOwnershipRequest(
+    @SerializedName("new_owner_id") val successorId: Int,
+    val password: String,
+)
+
+data class OwnershipTransferResult(
+    @SerializedName("previous_owner") val previousOwner: OwnershipTransferUser,
+    @SerializedName("new_owner") val newOwner: OwnershipTransferUser,
+    @SerializedName("transferred_at") val transferredAt: String,
+)
+
+data class OwnershipTransferUser(
+    val id: Int,
+    @SerializedName("full_name") val fullName: String,
+    val role: String,
+)
+
 data class SubmitLeaveRequest(val reason: String)
 
 data class LeaveRequestDto(

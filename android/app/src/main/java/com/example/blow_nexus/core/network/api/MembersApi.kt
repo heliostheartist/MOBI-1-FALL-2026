@@ -14,6 +14,8 @@ import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRoleRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
+import com.example.blow_nexus.core.network.dto.TransferOwnershipRequest
+import com.example.blow_nexus.core.network.dto.OwnershipTransferResult
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -24,6 +26,9 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface MembersApi {
+    @POST("club/transfer-ownership")
+    suspend fun transferOwnership(@Body body: TransferOwnershipRequest): DataEnvelope<OwnershipTransferResult>
+
     @GET("members")
     suspend fun listMembers(
         @Query("page") page: Int = 1,

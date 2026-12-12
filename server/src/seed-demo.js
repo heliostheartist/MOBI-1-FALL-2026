@@ -13,15 +13,15 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const demoUsers = [
   {
     name: 'Demo Thành viên', email: 'member@blownexus.test', studentId: 'DEMO-MEMBER-001',
-    password: process.env.DEMO_MEMBER_PASSWORD || 'MemberDemo123!', role: 'THANH_VIEN', position: 'THANH_VIEN'
+    password: process.env.DEMO_MEMBER_PASSWORD || 'MemberDemo123!', role: 'THANH_VIEN', position: 'member'
   },
   {
     name: 'Demo Ban chủ nhiệm', email: 'bcn@blownexus.test', studentId: 'DEMO-BCN-001',
-    password: process.env.DEMO_BCN_PASSWORD || 'BcnDemo123!', role: 'BDH', position: 'TRUONG_BAN'
+    password: process.env.DEMO_BCN_PASSWORD || 'BcnDemo123!', role: 'BDH', position: 'head'
   },
   {
     name: 'Demo Chủ nhiệm', email: 'owner@blownexus.test', studentId: 'DEMO-OWNER-001',
-    password: process.env.DEMO_OWNER_PASSWORD || 'OwnerDemo123!', role: 'CHU_NHIEM', position: 'THANH_VIEN'
+    password: process.env.DEMO_OWNER_PASSWORD || 'OwnerDemo123!', role: 'CHU_NHIEM', position: 'member'
   }
 ];
 

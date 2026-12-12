@@ -15,4 +15,6 @@
     <color name="clb_hero_accent">#81D5E6</color>
     <color name="clb_hero_muted">#ADCFD7</color>
     <color name="clb_error">#C62828</color>
+    <color name="flash_icon_off">#087F9E</color>
+    <color name="flash_icon_on">#F4C542</color>
 </resources>

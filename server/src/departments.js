@@ -13,7 +13,7 @@ function parsePositiveInt(value) {
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 const POSITIONS = new Set(['head', 'deputy', 'member']);
-const DB_POSITIONS = { head: 'TRUONG_BAN', deputy: 'PHO_BAN', member: 'THANH_VIEN' };
+const DB_POSITIONS = { head: 'head', deputy: 'deputy', member: 'member' };
 
 const POSITION_SQL_CASE = `CASE dm.position
   WHEN 'TRUONG_BAN' THEN 'head'
@@ -48,7 +48,7 @@ async function fetchDepartmentMember(client, departmentId, userId) {
   const result = await client.query(
     `SELECT u.id::int AS user_id, u.full_name, u.mssv AS student_id, u.email, u.avatar_url,
             CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
-            u.status, ${POSITION_SQL_CASE} AS position, dm.joined_at
+            u.status, ${POSITION_SQL_CASE} AS position, dm.created_at AS joined_at
      FROM department_members dm
      JOIN users u ON u.id = dm.user_id
      WHERE dm.department_id = $1 AND dm.user_id = $2`,
@@ -268,7 +268,7 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
     const result = await pool.query(
       `SELECT u.id::int AS user_id, u.full_name, u.mssv AS student_id, u.email, u.avatar_url,
               CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
-              u.status, ${POSITION_SQL_CASE} AS position, dm.joined_at
+              u.status, ${POSITION_SQL_CASE} AS position, dm.created_at AS joined_at
        FROM department_members dm
        JOIN users u ON u.id = dm.user_id
        WHERE dm.department_id = $1

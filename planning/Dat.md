@@ -3,7 +3,7 @@
 **Dự án:** Blow Nexus  
 **Kỳ kế hoạch:** 23/11–17/12/2026  
 **Phạm vi cá nhân:** 17 dòng gồm việc chung và việc phối hợp  
-**Tiến độ theo workbook ngày 05/12/2026:** 4 hoàn thành · 1 đang làm · 12 chưa bắt đầu  
+**Tiến độ cập nhật ngày 11/12/2026:** 6 hoàn thành · 7 đang làm · 4 chưa bắt đầu
 **Ưu tiên:** 17 việc P1 · 0 việc P2 (P2 là phần cắt trước nếu trễ)
 
 ## Công việc
@@ -14,18 +14,18 @@
 | 27/11/2026 | **D2** · Điểm danh / UC29-30 | Thử nghiệm kỹ thuật trên máy thật: CameraX + ML Kit quét QR (kèm đèn flash), ZXing tạo QR<br>**UI:** TV-07 | - | Quét được mã QR trên điện thoại thật, xin quyền camera đúng | Hoàn thành · P1 |
 | 28/11/2026 | **D1** · Điểm danh / UC29-40 | Dựng UI XML (dữ liệu giả): mở mã QR điểm danh (countdown 45s), quét QR + bật flash, điểm danh thành công, theo dõi điểm danh (Có mặt/Chưa có mặt), thống kê<br>**UI:** TV-07, TV-08, QT-05, QT-06, QT-08, QT-14<br>**Ghi chú:** Khớp màn 07, 08, 15, 16, 18 | L1 | UI khớp Figma | Hoàn thành · P1 |
 | 02/12/2026 | **D3** · Điểm danh / UC29 | API tạo & tái tạo mã QR cho sự kiện: token ngẫu nhiên có hiệu lực ngắn (45s) (POST /events/{id}/qr)<br>**UI:** QT-05 | L3, V2 | Token hết hạn thì bị từ chối | Hoàn thành · P1 |
-| 05/12/2026 | **D4** · Điểm danh / UC30 | API điểm danh: kiểm tra token, đã đăng ký trước, chống trùng (201 khi hợp lệ, 409 khi trùng) | D3, V3 | Điểm danh hai lần trả 409 | Đang làm · P1 |
-| 07/12/2026 | **D11** · Phân quyền / UC12, UC20 | Dựng UI XML (dữ liệu giả) các màn mới: QT-24 Xác nhận chuyển giao, QT-25 Chuyển giao thành công, QT-20 Xác nhận duyệt rời CLB<br>**UI:** QT-20, QT-24, QT-25<br>**Ghi chú:** Màn QT-24, QT-25, QT-20 (3 màn) | L1 | UI khớp Figma; QT-23→QT-24→QT-25 liền mạch, QT-20 quay lại QT-19 | Chưa bắt đầu · P1 |
-| 07/12/2026 | **D5** · Điểm danh / UC29-30 | Nối app: BĐH hiển thị QR, thành viên quét QR<br>**UI:** TV-08 | D2, D3, D4 | Điểm danh trong dưới 10 giây | Chưa bắt đầu · P1 |
-| 08/12/2026 | **D6** · Điểm danh / UC31-32 | Điểm danh thủ công và danh sách có mặt/vắng đối chiếu với danh sách đăng ký<br>**UI:** QT-06 | D4 | BĐH điểm danh được khi không quét được | Chưa bắt đầu · P1 |
-| 09/12/2026 | **D7** · Điểm danh / UC33 | Lịch sử tham gia cá nhân (đã đăng ký, đã có mặt)<br>**UI:** TV-10 | D4 | Danh sách khớp dữ liệu điểm danh | Chưa bắt đầu · P1 |
-| 11/12/2026 | **D8** · Thống kê / UC39-40 | API và màn thống kê theo sự kiện và theo thành viên<br>**UI:** QT-08 | D4 | Số liệu khớp dữ liệu thật | Chưa bắt đầu · P1 |
-| 11/12/2026 | **Y9** · Kiểm thử / - | Test chức năng toàn app theo test case, ghi lỗi, đo chỉ tiêu (mở app, điểm danh, thông báo) | Y8, M5 (11/12) | Đạt ít nhất 90% test case | Chưa bắt đầu · P1 |
-| 12/12/2026 | **D9** · Kiểm thử / - | Tự test: điểm danh dưới 10 giây, không trùng, QR hết hạn, mất mạng | D5, D6 | Không còn lỗi nghiêm trọng | Chưa bắt đầu · P1 |
+| 05/12/2026 | **D4** · Điểm danh / UC30 | API điểm danh: kiểm tra token, đã đăng ký trước, chống trùng (201 khi hợp lệ, 409 khi trùng) | D3, V3 | Điểm danh hai lần trả 409 | Hoàn thành · P1 |
+| 07/12/2026 | **D11** · Phân quyền / UC12, UC20 | Dựng UI XML (dữ liệu giả) các màn mới: QT-24 Xác nhận chuyển giao, QT-25 Chuyển giao thành công, QT-20 Xác nhận duyệt rời CLB<br>**UI:** QT-20, QT-24, QT-25<br>**Ghi chú:** Màn QT-24, QT-25, QT-20 (3 màn) | L1 | UI khớp Figma; QT-23→QT-24→QT-25 liền mạch, QT-20 quay lại QT-19 | Hoàn thành · P1 |
+| 07/12/2026 | **D5** · Điểm danh / UC29-30 | Nối app: BĐH hiển thị QR, thành viên quét QR<br>**UI:** TV-08 | D2, D3, D4 | Điểm danh trong dưới 10 giây | Đang làm · P1 |
+| 08/12/2026 | **D6** · Điểm danh / UC31-32 | Điểm danh thủ công và danh sách có mặt/vắng đối chiếu với danh sách đăng ký<br>**UI:** QT-06 | D4 | BĐH điểm danh được khi không quét được | Đang làm · P1 |
+| 09/12/2026 | **D7** · Điểm danh / UC33 | Lịch sử tham gia cá nhân (đã đăng ký, đã có mặt)<br>**UI:** TV-10 | D4 | Danh sách khớp dữ liệu điểm danh | Đang làm · P1 |
+| 11/12/2026 | **D8** · Thống kê / UC39-40 | API và màn thống kê theo sự kiện và theo thành viên<br>**UI:** QT-08 | D4 | Số liệu khớp dữ liệu thật | Đang làm · P1 |
+| 11/12/2026 | **Y9** · Kiểm thử / - | Test chức năng toàn app theo test case, ghi lỗi, đo chỉ tiêu (mở app, điểm danh, thông báo) | Y8, M5 (11/12) | Đạt ít nhất 90% test case | Đang làm · P1 |
+| 12/12/2026 | **D9** · Kiểm thử / - | Tự test: điểm danh dưới 10 giây, không trùng, QR hết hạn, mất mạng | D5, D6 | Không còn lỗi nghiêm trọng | Đang làm · P1 |
 | 12/12/2026 | **Y11** · Báo cáo / - | Viết báo cáo kiểm thử | Y10 | Báo cáo có số liệu đo và danh sách lỗi đã sửa | Chưa bắt đầu · P1 |
 | 12/12/2026 | **Y12** · Báo cáo / - | Tổng hợp báo cáo cuối: ghép phần từng người, thống nhất định dạng | T11, V11, D10, L14, Y11 | Báo cáo đầy đủ, đúng định dạng | Chưa bắt đầu · P1 |
 | 13/12/2026 | **C3** · Demo / - | Tập demo cả nhóm theo kịch bản và slide | V9, V10 | Chạy trôi chảy không lỗi | Chưa bắt đầu · P1 |
-| 14/12/2026 | **D10** · Báo cáo / - | Viết phần báo cáo module Điểm danh và Thống kê | D9 | Nộp cho Vy trước hạn | Chưa bắt đầu · P1 |
+| 14/12/2026 | **D10** · Báo cáo / - | Viết phần báo cáo module Điểm danh và Thống kê | D9 | Nộp cho Vy trước hạn | Đang làm · P1 |
 | 17/12/2026 | **C4** · Nộp / - | Báo cáo ngày 17/12 | Y12, C3 | Hoàn thành | Chưa bắt đầu · P1 |
 
 ## Màn hình UI phụ trách

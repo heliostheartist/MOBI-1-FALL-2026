@@ -15,11 +15,16 @@ import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRoleRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
+import com.example.blow_nexus.core.network.dto.OwnershipTransferResult
+import com.example.blow_nexus.core.network.dto.TransferOwnershipRequest
 
 class MembersRepository(
     private val api: MembersApi,
     private val caller: ApiCaller,
 ) {
+    suspend fun transferOwnership(successorId: Int, currentPassword: String): ApiResult<OwnershipTransferResult> =
+        caller.call { api.transferOwnership(TransferOwnershipRequest(successorId, currentPassword)).data }
+
     suspend fun listMembers(
         page: Int = 1,
         limit: Int = 20,
