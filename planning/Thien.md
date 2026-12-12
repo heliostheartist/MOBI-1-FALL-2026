@@ -3,7 +3,7 @@
 **Dự án:** Blow Nexus  
 **Kỳ kế hoạch:** 23/11–17/12/2026  
 **Phạm vi cá nhân:** 18 dòng gồm việc chung và việc phối hợp  
-**Tiến độ theo workbook ngày 05/12/2026:** 4 hoàn thành · 3 đang làm · 11 chưa bắt đầu  
+**Tiến độ theo workbook ngày 05/12/2026:** 10 hoàn thành · 0 đang làm · 8 chưa bắt đầu  
 **Ưu tiên:** 17 việc P1 · 1 việc P2 (P2 là phần cắt trước nếu trễ)
 
 ## Công việc
