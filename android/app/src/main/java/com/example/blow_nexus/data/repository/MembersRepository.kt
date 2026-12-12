@@ -3,11 +3,14 @@ package com.example.blow_nexus.data.repository
 import com.example.blow_nexus.core.network.ApiCaller
 import com.example.blow_nexus.core.network.ApiResult
 import com.example.blow_nexus.core.network.api.MembersApi
+import com.example.blow_nexus.core.network.dto.AddDepartmentMemberRequest
 import com.example.blow_nexus.core.network.dto.CreateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.CreateMemberRequest
+import com.example.blow_nexus.core.network.dto.DepartmentMemberDto
 import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
+import com.example.blow_nexus.core.network.dto.UpdateDepartmentMemberPositionRequest
 import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
@@ -57,5 +60,31 @@ class MembersRepository(
 
     suspend fun deleteDepartment(id: Int): ApiResult<Unit> =
         caller.call { api.deleteDepartment(id); Unit }
+
+    suspend fun listDepartmentMembers(departmentId: Int): ApiResult<List<DepartmentMemberDto>> =
+        caller.call { api.listDepartmentMembers(departmentId).data }
+
+    suspend fun addDepartmentMember(
+        departmentId: Int,
+        userId: Int,
+        position: String = "member",
+    ): ApiResult<DepartmentMemberDto> =
+        caller.call { api.addDepartmentMember(departmentId, AddDepartmentMemberRequest(userId, position)).data }
+
+    suspend fun updateDepartmentMemberPosition(
+        departmentId: Int,
+        userId: Int,
+        position: String,
+    ): ApiResult<DepartmentMemberDto> =
+        caller.call {
+            api.updateDepartmentMemberPosition(
+                departmentId,
+                userId,
+                UpdateDepartmentMemberPositionRequest(position),
+            ).data
+        }
+
+    suspend fun removeDepartmentMember(departmentId: Int, userId: Int): ApiResult<Unit> =
+        caller.call { api.removeDepartmentMember(departmentId, userId); Unit }
 }
 

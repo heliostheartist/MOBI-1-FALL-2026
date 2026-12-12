@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.blow_nexus.core.network.ApiError
 import com.example.blow_nexus.core.network.ApiResult
 import com.example.blow_nexus.core.network.dto.CreateMemberRequest
+import com.example.blow_nexus.core.network.dto.DepartmentMemberDto
 import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MemberItemDto
@@ -35,6 +36,12 @@ data class MembersUiState(
     val departments: List<DepartmentSummaryDto> = emptyList(),
     val departmentsLoading: Boolean = false,
     val departmentsError: ApiError? = null,
+    val departmentMembers: List<DepartmentMemberDto> = emptyList(),
+    val departmentMembersLoading: Boolean = false,
+    val departmentMembersError: ApiError? = null,
+    val assignableMembers: List<MemberItemDto> = emptyList(),
+    val assignableLoading: Boolean = false,
+    val assignableError: ApiError? = null,
     val selectedDetail: MemberDetailDto? = null,
     val detailLoading: Boolean = false,
     val detailError: ApiError? = null,
@@ -45,6 +52,9 @@ sealed interface MembersEvent {
     data class MemberSaved(val member: MemberDetailDto, val isEdit: Boolean) : MembersEvent
     data class DepartmentSaved(val department: DepartmentSummaryDto, val isEdit: Boolean) : MembersEvent
     data class DepartmentDeleted(val departmentId: Int) : MembersEvent
+    data class DepartmentMembersSynced(val departmentId: Int, val added: Int, val removed: Int) : MembersEvent
+    data class DepartmentMemberPositionUpdated(val departmentId: Int, val member: DepartmentMemberDto) : MembersEvent
+    data class DepartmentMemberRemoved(val departmentId: Int, val userId: Int) : MembersEvent
     data class Error(val error: ApiError) : MembersEvent
 }
 
@@ -58,6 +68,8 @@ class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
 
     private var listJob: Job? = null
     private var detailJob: Job? = null
+    private var deptMembersJob: Job? = null
+    private var assignableJob: Job? = null
 
     fun loadDepartments() {
         viewModelScope.launch {
@@ -118,6 +130,128 @@ class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
                     _state.update { it.copy(saving = false) }
                     loadDepartments()
                     _events.tryEmit(MembersEvent.DepartmentDeleted(id))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun loadDepartmentMembers(departmentId: Int) {
+        deptMembersJob?.cancel()
+        deptMembersJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    departmentMembers = emptyList(),
+                    departmentMembersLoading = true,
+                    departmentMembersError = null,
+                )
+            }
+            when (val res = repo.listDepartmentMembers(departmentId)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        departmentMembers = res.value,
+                        departmentMembersLoading = false,
+                        departmentMembersError = null,
+                    )
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(
+                        departmentMembersLoading = false,
+                        departmentMembersError = res.error,
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadAssignableMembers() {
+        assignableJob?.cancel()
+        assignableJob = viewModelScope.launch {
+            _state.update { it.copy(assignableLoading = true, assignableError = null) }
+            when (val res = repo.listMembers(page = 1, limit = 100, status = "active")) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        assignableMembers = res.value.data,
+                        assignableLoading = false,
+                        assignableError = null,
+                    )
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(assignableLoading = false, assignableError = res.error)
+                }
+            }
+        }
+    }
+
+    fun syncDepartmentMembers(departmentId: Int, targetUserIds: Set<Int>) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            val currentIds = _state.value.departmentMembers.map { it.userId }.toSet()
+            val toAdd = targetUserIds - currentIds
+            val toRemove = currentIds - targetUserIds
+            if (toAdd.isEmpty() && toRemove.isEmpty()) {
+                _events.tryEmit(MembersEvent.DepartmentMembersSynced(departmentId, added = 0, removed = 0))
+                return@launch
+            }
+            _state.update { it.copy(saving = true) }
+            var firstError: ApiError? = null
+            var addedCount = 0
+            var removedCount = 0
+            for (userId in toAdd) {
+                when (val res = repo.addDepartmentMember(departmentId, userId, "member")) {
+                    is ApiResult.Success -> addedCount++
+                    is ApiResult.Failure -> if (firstError == null) firstError = res.error
+                }
+            }
+            for (userId in toRemove) {
+                when (val res = repo.removeDepartmentMember(departmentId, userId)) {
+                    is ApiResult.Success -> removedCount++
+                    is ApiResult.Failure -> if (firstError == null) firstError = res.error
+                }
+            }
+            _state.update { it.copy(saving = false) }
+            loadDepartmentMembers(departmentId)
+            loadDepartments()
+            if (firstError != null) {
+                _events.tryEmit(MembersEvent.Error(firstError))
+            } else {
+                _events.tryEmit(MembersEvent.DepartmentMembersSynced(departmentId, addedCount, removedCount))
+            }
+        }
+    }
+
+    fun updateDepartmentMemberPosition(departmentId: Int, userId: Int, position: String) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.updateDepartmentMemberPosition(departmentId, userId, position)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false) }
+                    loadDepartmentMembers(departmentId)
+                    loadDepartments()
+                    _events.tryEmit(MembersEvent.DepartmentMemberPositionUpdated(departmentId, res.value))
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun removeDepartmentMember(departmentId: Int, userId: Int) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.removeDepartmentMember(departmentId, userId)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false) }
+                    loadDepartmentMembers(departmentId)
+                    loadDepartments()
+                    _events.tryEmit(MembersEvent.DepartmentMemberRemoved(departmentId, userId))
                 }
                 is ApiResult.Failure -> {
                     _state.update { it.copy(saving = false) }

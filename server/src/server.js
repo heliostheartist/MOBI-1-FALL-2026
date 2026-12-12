@@ -59,6 +59,7 @@ app.use('/api/v1/departments', createDepartmentsRouter({
   pool,
   authenticate,
   requireActive: requireActiveMember,
+  requireAdmin: requireRole('owner', 'exec'),
   requireOwner: requireRole('owner')
 }));
 app.use('/api/v1/members', createMembersRouter({

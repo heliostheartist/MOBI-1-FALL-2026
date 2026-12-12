@@ -12,6 +12,25 @@ function parsePositiveInt(value) {
 
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
+const POSITIONS = new Set(['head', 'deputy', 'member']);
+const DB_POSITIONS = { head: 'TRUONG_BAN', deputy: 'PHO_BAN', member: 'THANH_VIEN' };
+
+const POSITION_SQL_CASE = `CASE dm.position
+  WHEN 'TRUONG_BAN' THEN 'head'
+  WHEN 'head' THEN 'head'
+  WHEN 'PHO_BAN' THEN 'deputy'
+  WHEN 'deputy' THEN 'deputy'
+  ELSE 'member'
+END`;
+
+const POSITION_SORT_SQL = `CASE dm.position
+  WHEN 'TRUONG_BAN' THEN 1
+  WHEN 'head' THEN 1
+  WHEN 'PHO_BAN' THEN 2
+  WHEN 'deputy' THEN 2
+  ELSE 3
+END`;
+
 async function fetchDepartmentSummary(client, id) {
   const result = await client.query(
     `SELECT d.id, d.name, d.description,
@@ -25,19 +44,42 @@ async function fetchDepartmentSummary(client, id) {
   return result.rows[0] ?? null;
 }
 
+async function fetchDepartmentMember(client, departmentId, userId) {
+  const result = await client.query(
+    `SELECT u.id::int AS user_id, u.full_name, u.mssv AS student_id, u.email, u.avatar_url,
+            CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
+            u.status, ${POSITION_SQL_CASE} AS position, dm.joined_at
+     FROM department_members dm
+     JOIN users u ON u.id = dm.user_id
+     WHERE dm.department_id = $1 AND dm.user_id = $2`,
+    [departmentId, userId]
+  );
+  return result.rows[0] ?? null;
+}
+
 /**
- * Departments CRUD router (T6 / UC14-16).
- * - GET    /             : TV (active member)
- * - POST   /             : CN (owner)
- * - PUT    /:id          : CN (owner)
- * - DELETE /:id          : CN (owner)
+ * Departments CRUD & member coordination router (T6 / UC14-16, T7 / UC17-18).
+ * - GET    /                        : TV (active member)
+ * - POST   /                        : CN (owner)
+ * - PUT    /:id                     : CN (owner)
+ * - DELETE /:id                     : CN (owner)
+ * - GET    /:id/members             : BĐH (owner, exec)
+ * - POST   /:id/members             : BĐH (owner, exec)
+ * - PATCH  /:id/members/:user_id    : CN (owner)
+ * - DELETE /:id/members/:user_id    : BĐH (owner, exec)
  */
-export function createDepartmentsRouter({ pool, authenticate, requireActive, requireOwner }) {
+export function createDepartmentsRouter({ pool, authenticate, requireActive, requireAdmin, requireOwner }) {
   if (!pool) throw new Error('createDepartmentsRouter requires a PostgreSQL pool');
   const router = Router();
 
   const auth = authenticate;
   const active = requireActive;
+  const admin = requireAdmin ?? ((req, res, next) => {
+    if (!['owner', 'exec'].includes(req.user?.role)) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện thao tác này' } });
+    }
+    next();
+  });
   const owner = requireOwner;
 
   // GET /api/v1/departments
@@ -205,6 +247,228 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
       await client.query('DELETE FROM departments WHERE id = $1', [id]);
       await client.query('COMMIT');
       return res.json({ data: { id, message: 'Đã xóa ban' } });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }));
+
+  // GET /api/v1/departments/:id/members (UC17)
+  router.get('/:id/members', auth, admin, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+
+    const dept = await pool.query('SELECT id FROM departments WHERE id = $1', [id]);
+    if (!dept.rowCount) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy ban' } });
+    }
+
+    const result = await pool.query(
+      `SELECT u.id::int AS user_id, u.full_name, u.mssv AS student_id, u.email, u.avatar_url,
+              CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
+              u.status, ${POSITION_SQL_CASE} AS position, dm.joined_at
+       FROM department_members dm
+       JOIN users u ON u.id = dm.user_id
+       WHERE dm.department_id = $1
+       ORDER BY ${POSITION_SORT_SQL} ASC,
+                u.full_name ASC, u.id ASC`,
+      [id]
+    );
+    return res.json({ data: result.rows });
+  }));
+
+  // POST /api/v1/departments/:id/members (UC17)
+  router.post('/:id/members', auth, admin, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+
+    const body = req.body ?? {};
+    const userId = parsePositiveInt(body.user_id);
+    if (!userId) {
+      return badRequest(res, 'user_id không hợp lệ', { user_id: 'Phải là số nguyên dương' });
+    }
+
+    const position = body.position === undefined || body.position === null
+      ? 'member'
+      : String(body.position).trim().toLowerCase();
+    if (!POSITIONS.has(position)) {
+      return badRequest(res, 'Chức vụ không hợp lệ', { position: 'Chỉ chấp nhận head, deputy hoặc member' });
+    }
+
+    if (position === 'head' && req.user?.role !== 'owner') {
+      return res.status(403).json({
+        error: { code: 'FORBIDDEN', message: 'Chỉ Chủ nhiệm mới có quyền gán chức vụ Trưởng ban' }
+      });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const dept = await client.query('SELECT id FROM departments WHERE id = $1 FOR UPDATE', [id]);
+      if (!dept.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy ban' } });
+      }
+
+      const user = await client.query('SELECT id FROM users WHERE id = $1', [userId]);
+      if (!user.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy thành viên' } });
+      }
+
+      const existing = await client.query(
+        'SELECT 1 FROM department_members WHERE department_id = $1 AND user_id = $2',
+        [id, userId]
+      );
+      if (existing.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          error: { code: 'ALREADY_IN_DEPARTMENT', message: 'Thành viên đã thuộc ban này' }
+        });
+      }
+
+      if (position === 'head') {
+        await client.query(
+          `UPDATE department_members
+           SET position = 'THANH_VIEN'
+           WHERE department_id = $1 AND position IN ('TRUONG_BAN', 'head')`,
+          [id]
+        );
+      }
+
+      await client.query(
+        `INSERT INTO department_members (department_id, user_id, position)
+         VALUES ($1, $2, $3)`,
+        [id, userId, DB_POSITIONS[position]]
+      );
+
+      const member = await fetchDepartmentMember(client, id, userId);
+      await client.query('COMMIT');
+      return res.status(201).json({ data: member });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      if (err?.code === '23505') {
+        return res.status(409).json({
+          error: { code: 'ALREADY_IN_DEPARTMENT', message: 'Thành viên đã thuộc ban này' }
+        });
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  }));
+
+  // PATCH /api/v1/departments/:id/members/:user_id (UC18)
+  router.patch('/:id/members/:user_id', auth, owner, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    const userId = parsePositiveInt(req.params.user_id);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+    if (!userId) return badRequest(res, 'user_id không hợp lệ');
+
+    const body = req.body ?? {};
+    const position = String(body.position ?? '').trim().toLowerCase();
+    if (!POSITIONS.has(position)) {
+      return badRequest(res, 'Chức vụ không hợp lệ', { position: 'Chỉ chấp nhận head, deputy hoặc member' });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const dept = await client.query('SELECT id FROM departments WHERE id = $1 FOR UPDATE', [id]);
+      if (!dept.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy ban' } });
+      }
+
+      const existing = await client.query(
+        'SELECT position FROM department_members WHERE department_id = $1 AND user_id = $2',
+        [id, userId]
+      );
+      if (!existing.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Thành viên không thuộc ban này' } });
+      }
+
+      if (position === 'head') {
+        await client.query(
+          `UPDATE department_members
+           SET position = 'THANH_VIEN'
+           WHERE department_id = $1 AND position IN ('TRUONG_BAN', 'head') AND user_id <> $2`,
+          [id, userId]
+        );
+      }
+
+      await client.query(
+        `UPDATE department_members
+         SET position = $3
+         WHERE department_id = $1 AND user_id = $2`,
+        [id, userId, DB_POSITIONS[position]]
+      );
+
+      const member = await fetchDepartmentMember(client, id, userId);
+      await client.query('COMMIT');
+      return res.json({ data: member });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }));
+
+  // DELETE /api/v1/departments/:id/members/:user_id (UC17)
+  router.delete('/:id/members/:user_id', auth, admin, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id);
+    const userId = parsePositiveInt(req.params.user_id);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+    if (!userId) return badRequest(res, 'user_id không hợp lệ');
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const dept = await client.query('SELECT id FROM departments WHERE id = $1', [id]);
+      if (!dept.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy ban' } });
+      }
+
+      const target = await client.query(
+        `SELECT u.role, dm.position
+         FROM department_members dm
+         JOIN users u ON u.id = dm.user_id
+         WHERE dm.department_id = $1 AND dm.user_id = $2`,
+        [id, userId]
+      );
+      if (!target.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Thành viên không thuộc ban này' } });
+      }
+
+      if (req.user?.role !== 'owner' && target.rows[0].role === 'CHU_NHIEM') {
+        await client.query('ROLLBACK');
+        return res.status(403).json({
+          error: { code: 'FORBIDDEN', message: 'Ban điều hành không có quyền gỡ Chủ nhiệm khỏi ban' }
+        });
+      }
+
+      if (req.user?.role !== 'owner' && Number(req.user?.id) === userId) {
+        await client.query('ROLLBACK');
+        return res.status(403).json({
+          error: { code: 'FORBIDDEN', message: 'Ban điều hành không thể tự gỡ mình khỏi ban' }
+        });
+      }
+
+      await client.query(
+        'DELETE FROM department_members WHERE department_id = $1 AND user_id = $2',
+        [id, userId]
+      );
+
+      await client.query('COMMIT');
+      return res.json({
+        data: { department_id: id, user_id: userId, message: 'Đã gỡ thành viên khỏi ban' }
+      });
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
       throw err;
