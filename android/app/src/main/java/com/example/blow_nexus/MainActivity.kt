@@ -95,6 +95,9 @@ class MainActivity : AppCompatActivity() {
     private var teamDetailView: View? = null
     private var teamFormView: View? = null
     private var teamMembersView: View? = null
+    private var rolePermissionView: View? = null
+    private var rolePermissionMember: MemberDetailDto? = null
+    private var roleRevokedDialogShown = false
     private val selectedAssignableUserIds = mutableSetOf<Int>()
     private var editingMemberId: Int? = null
     private var selectedLeaveRequest: LeaveRequestDto? = null
@@ -137,6 +140,7 @@ class MainActivity : AppCompatActivity() {
                     "members" -> memberListView?.let { renderMembers(it, state) }
                     "detail" -> memberDetailView?.let { renderMemberDetail(it, state) }
                     "form" -> memberFormView?.let { renderFormState(it, state) }
+                    "role_permission" -> rolePermissionView?.let { renderRolePermissionState(it, state) }
                 }
             }
         }
@@ -154,6 +158,10 @@ class MainActivity : AppCompatActivity() {
                             Toast.LENGTH_SHORT
                         ).show()
                         if (event.isEdit) showDetail(event.member.id) else showList()
+                    }
+                    is MembersEvent.MemberRoleUpdated -> {
+                        Toast.makeText(this@MainActivity, event.message, Toast.LENGTH_SHORT).show()
+                        showDetail(event.member.id)
                     }
                     is MembersEvent.DepartmentSaved -> {
                         teamFormView?.let { v ->
@@ -663,7 +671,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        if (state.error != null && state.items.isEmpty()) {
+        if (state.error != null) {
             list.addView(TextView(this).apply {
                 text = state.error.toMessage(this@MainActivity)
                 setTextColor(getColor(R.color.danger)); textSize = 14f; setPadding(8, 22, 8, 12)
@@ -826,21 +834,34 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.qt_screen_admin_account, container, false)
         container.removeAllViews(); container.addView(view)
 
-        val isOwner = appContainer.session.isOwner
-        view.findViewById<TextView>(R.id.admin_screen_title).text =
-            if (isOwner) "Tài khoản Chủ nhiệm" else "Tài khoản Ban điều hành"
-        view.findViewById<View>(R.id.owner_only_section).visibility =
-            if (isOwner) View.VISIBLE else View.GONE
+        val bindAdminProfile: () -> Unit = {
+            val isOwner = appContainer.session.isOwner
+            view.findViewById<TextView>(R.id.admin_screen_title).text =
+                if (isOwner) "Tài khoản Chủ nhiệm" else "Tài khoản Ban điều hành"
+            view.findViewById<View>(R.id.owner_only_section).visibility =
+                if (isOwner) View.VISIBLE else View.GONE
 
-        appContainer.session.user.value?.let { user ->
-            val initials = user.fullName.trim().split(Regex("\\s+"))
-                .takeLast(2).mapNotNull { it.firstOrNull()?.uppercaseChar()?.toString() }
-                .joinToString("").ifBlank { "BN" }
-            view.findViewById<TextView>(R.id.admin_avatar).text = initials
-            view.findViewById<TextView>(R.id.admin_role_label).text =
-                if (user.role == "owner") "CHỦ NHIỆM HIỆN TẠI" else "BAN ĐIỀU HÀNH"
-            view.findViewById<TextView>(R.id.admin_name).text = user.fullName
-            view.findViewById<TextView>(R.id.admin_email).text = user.email
+            appContainer.session.user.value?.let { user ->
+                val initials = user.fullName.trim().split(Regex("\\s+"))
+                    .takeLast(2).mapNotNull { it.firstOrNull()?.uppercaseChar()?.toString() }
+                    .joinToString("").ifBlank { "BN" }
+                view.findViewById<TextView>(R.id.admin_avatar).text = initials
+                view.findViewById<TextView>(R.id.admin_role_label).text =
+                    if (user.role == "owner") "CHỦ NHIỆM HIỆN TẠI" else "BAN ĐIỀU HÀNH"
+                view.findViewById<TextView>(R.id.admin_name).text = user.fullName
+                view.findViewById<TextView>(R.id.admin_email).text = user.email
+            }
+        }
+        bindAdminProfile()
+
+        lifecycleScope.launch {
+            if (appContainer.profileRepository.refreshUser() is ApiResult.Success) {
+                if (!appContainer.session.isAdmin) {
+                    showRoleRevokedDialog()
+                } else if (activeScreen == "admin_account") {
+                    bindAdminProfile()
+                }
+            }
         }
 
         view.findViewById<View>(R.id.open_locked_account).setOnClickListener { showLockedAccount() }
@@ -859,6 +880,20 @@ class MainActivity : AppCompatActivity() {
                 }
                 .show()
         }
+    }
+
+    private fun showRoleRevokedDialog() {
+        if (roleRevokedDialogShown || isFinishing || isDestroyed) return
+        roleRevokedDialogShown = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Quyền truy cập đã thay đổi")
+            .setMessage("Vai trò quản trị của bạn đã bị thu hồi. Vui lòng đăng nhập lại.")
+            .setCancelable(false)
+            .setPositiveButton("OK") { _, _ ->
+                appContainer.session.clear()
+                NexusActivity.restartToAuth(this)
+            }
+            .show()
     }
 
     private fun showLockedAccount(member: MemberDetailDto? = null, fromLeaveFlow: Boolean = false) {
@@ -1042,22 +1077,136 @@ class MainActivity : AppCompatActivity() {
     private fun showRolePermission(member: MemberDetailDto) {
         activeScreen = "role_permission"
         teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
+        rolePermissionMember = member
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_role_permission, container, false)
+        rolePermissionView = view
         container.removeAllViews(); container.addView(view)
+
+        val isViewerOwner = appContainer.session.isOwner
+        val isTargetOwner = member.role == "owner"
+        val isDeptHead = member.departments.orEmpty().any {
+            it.position.equals("head", ignoreCase = true) || it.position.equals("TRUONG_BAN", ignoreCase = true)
+        }
         val deptNames = member.departments.orEmpty().joinToString(", ") { it.name }.ifBlank { "Chưa phân ban" }
         view.findViewById<TextView>(R.id.role_permission_back).setOnClickListener { showDetail(member.id) }
-        view.findViewById<TextView>(R.id.role_permission_member).text = "${member.fullName} · ${member.studentId.orEmpty()} · $deptNames"
-        val roleId = when (member.role) {
-            "owner" -> R.id.role_board
-            "exec" -> R.id.role_board
-            else -> R.id.role_member
+        view.findViewById<TextView>(R.id.role_permission_member).text =
+            "${member.fullName} · ${member.studentId.orEmpty()} · $deptNames · Hiện tại: ${roleLabel(member.role)}"
+
+        val radioGroup = view.findViewById<RadioGroup>(R.id.system_role_choices)
+        val rbMember = view.findViewById<RadioButton>(R.id.role_member)
+        val rbLead = view.findViewById<RadioButton>(R.id.role_lead)
+        val rbBoard = view.findViewById<RadioButton>(R.id.role_board)
+        val notice = view.findViewById<TextView>(R.id.role_permission_notice)
+        val saveBtn = view.findViewById<Button>(R.id.save_system_role)
+        val transferBtn = view.findViewById<Button>(R.id.open_chair_transfer_from_role)
+
+        val initialRoleId = when {
+            member.role == "exec" && isDeptHead -> R.id.role_lead
+            member.role == "exec" -> R.id.role_board
+            member.role == "member" -> R.id.role_member
+            else -> -1
         }
-        view.findViewById<RadioGroup>(R.id.system_role_choices).check(roleId)
-        view.findViewById<Button>(R.id.save_system_role).setOnClickListener {
-            Toast.makeText(this, "Phân quyền hệ thống sẽ nối API ở T8", Toast.LENGTH_SHORT).show()
-            showDetail(member.id)
+        if (initialRoleId != -1) {
+            radioGroup.check(initialRoleId)
+        } else {
+            radioGroup.clearCheck()
         }
+
+        val editable = isViewerOwner && !isTargetOwner
+        rbMember.isEnabled = editable
+        rbLead.isEnabled = editable
+        rbBoard.isEnabled = editable
+        saveBtn.isEnabled = editable
+        saveBtn.alpha = if (editable) 1f else 0.5f
+
+        when {
+            !isViewerOwner -> {
+                notice.text = "Chỉ Chủ nhiệm mới có quyền thay đổi vai trò."
+            }
+            isTargetOwner -> {
+                notice.text = "Vai trò Chủ nhiệm chỉ có thể thay đổi qua chức năng Chuyển giao Chủ nhiệm."
+                transferBtn.visibility = View.VISIBLE
+                transferBtn.setOnClickListener { showChairTransfer() }
+            }
+            else -> {
+                notice.text = "Chỉ Chủ nhiệm mới có quyền thay đổi vai trò. Thay đổi có hiệu lực ngay sau khi lưu."
+            }
+        }
+
+        saveBtn.setOnClickListener {
+            if (!editable) return@setOnClickListener
+            when (radioGroup.checkedRadioButtonId) {
+                R.id.role_member -> {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Xác nhận phân quyền")
+                        .setMessage("Đổi vai trò hệ thống của ${member.fullName} sang Thành viên? Thay đổi sẽ có hiệu lực ngay lập tức.")
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton("Xác nhận") { _, _ ->
+                            membersVm.updateMemberRole(member.id, "member")
+                        }
+                        .show()
+                }
+                R.id.role_board -> {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Xác nhận phân quyền")
+                        .setMessage("Cấp vai trò Ban điều hành cho ${member.fullName}? Thành viên sẽ có quyền quản trị ngay lập tức.")
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton("Xác nhận") { _, _ ->
+                            membersVm.updateMemberRole(member.id, "exec")
+                        }
+                        .show()
+                }
+                R.id.role_lead -> {
+                    val depts = member.departments.orEmpty()
+                    if (depts.isEmpty()) {
+                        Toast.makeText(
+                            this,
+                            "Thành viên chưa thuộc ban nào. Vui lòng thêm vào ban trước khi gán Trưởng ban.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setOnClickListener
+                    }
+                    val confirmHead: (Int, String) -> Unit = { deptId, deptName ->
+                        val note = if (member.role != "exec") {
+                            " Thành viên cũng sẽ được cấp quyền quản trị để điều phối đội ngũ trong ban."
+                        } else ""
+                        MaterialAlertDialogBuilder(this)
+                            .setTitle("Xác nhận gán Trưởng ban")
+                            .setMessage("Gán ${member.fullName} làm Trưởng ban $deptName?$note")
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton("Xác nhận") { _, _ ->
+                                membersVm.assignDepartmentHeadRole(
+                                    memberId = member.id,
+                                    departmentId = deptId,
+                                    departmentName = deptName,
+                                    promoteToExec = member.role != "exec",
+                                )
+                            }
+                            .show()
+                    }
+                    if (depts.size == 1) {
+                        confirmHead(depts[0].id, depts[0].name)
+                    } else {
+                        chooseFilter("Chọn ban để gán Trưởng ban", depts.map { it.name }) { idx ->
+                            confirmHead(depts[idx].id, depts[idx].name)
+                        }
+                    }
+                }
+                else -> {
+                    Toast.makeText(this, "Vui lòng chọn vai trò", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        renderRolePermissionState(view, membersVm.state.value)
+    }
+
+    private fun renderRolePermissionState(view: View, state: MembersUiState) {
+        val member = rolePermissionMember ?: return
+        val editable = appContainer.session.isOwner && member.role != "owner"
+        val saveBtn = view.findViewById<Button>(R.id.save_system_role)
+        saveBtn.isEnabled = editable && !state.saving
+        saveBtn.text = if (state.saving) "Đang lưu..." else "Lưu phân quyền"
     }
 
     private fun roleLabel(role: String) = when (role) {
@@ -1256,6 +1405,7 @@ class MainActivity : AppCompatActivity() {
         if (bottomNav.visibility == View.GONE) {
             when (activeScreen) {
                 "form" -> editingMemberId?.let { showDetail(it) } ?: showList()
+                "role_permission" -> rolePermissionMember?.let { showDetail(it.id) } ?: showList()
                 "detail" -> showList()
                 "team_detail", "team_form", "team_members" -> showTeams()
                 "locked_account", "chair_transfer", "transfer_confirmation" -> showAdminAccount()

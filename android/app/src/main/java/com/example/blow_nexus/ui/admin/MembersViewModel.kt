@@ -50,6 +50,7 @@ data class MembersUiState(
 
 sealed interface MembersEvent {
     data class MemberSaved(val member: MemberDetailDto, val isEdit: Boolean) : MembersEvent
+    data class MemberRoleUpdated(val member: MemberDetailDto, val message: String) : MembersEvent
     data class DepartmentSaved(val department: DepartmentSummaryDto, val isEdit: Boolean) : MembersEvent
     data class DepartmentDeleted(val departmentId: Int) : MembersEvent
     data class DepartmentMembersSynced(val departmentId: Int, val added: Int, val removed: Int) : MembersEvent
@@ -292,7 +293,13 @@ class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
                     }
                 }
                 is ApiResult.Failure -> {
-                    _state.update { it.copy(loading = false, error = res.error) }
+                    _state.update {
+                        it.copy(
+                            items = if (res.error.code == "FORBIDDEN") emptyList() else it.items,
+                            loading = false,
+                            error = res.error,
+                        )
+                    }
                 }
             }
         }
@@ -427,6 +434,75 @@ class MembersViewModel(private val repo: MembersRepository) : ViewModel() {
                 is ApiResult.Failure -> {
                     _state.update { it.copy(saving = false) }
                     _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun updateMemberRole(id: Int, role: String) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            when (val res = repo.updateMemberRole(id, role)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(saving = false, selectedDetail = res.value) }
+                    loadMembers()
+                    val label = if (role == "exec") "Ban điều hành" else "Thành viên"
+                    _events.tryEmit(
+                        MembersEvent.MemberRoleUpdated(
+                            member = res.value,
+                            message = "Đã cập nhật vai trò hệ thống: $label",
+                        )
+                    )
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(res.error))
+                }
+            }
+        }
+    }
+
+    fun assignDepartmentHeadRole(
+        memberId: Int,
+        departmentId: Int,
+        departmentName: String,
+        promoteToExec: Boolean,
+    ) {
+        if (_state.value.saving) return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true) }
+            if (promoteToExec) {
+                when (val roleRes = repo.updateMemberRole(memberId, "exec")) {
+                    is ApiResult.Failure -> {
+                        _state.update { it.copy(saving = false) }
+                        _events.tryEmit(MembersEvent.Error(roleRes.error))
+                        return@launch
+                    }
+                    is ApiResult.Success -> Unit
+                }
+            }
+            when (val posRes = repo.updateDepartmentMemberPosition(departmentId, memberId, "head")) {
+                is ApiResult.Success -> {
+                    val refreshed = when (val detailRes = repo.getMember(memberId)) {
+                        is ApiResult.Success -> detailRes.value
+                        is ApiResult.Failure -> _state.value.selectedDetail
+                    }
+                    _state.update { it.copy(saving = false, selectedDetail = refreshed ?: it.selectedDetail) }
+                    loadMembers()
+                    loadDepartments()
+                    if (refreshed != null) {
+                        _events.tryEmit(
+                            MembersEvent.MemberRoleUpdated(
+                                member = refreshed,
+                                message = "Đã phân quyền Trưởng ban · $departmentName",
+                            )
+                        )
+                    }
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(saving = false) }
+                    _events.tryEmit(MembersEvent.Error(posRes.error))
                 }
             }
         }

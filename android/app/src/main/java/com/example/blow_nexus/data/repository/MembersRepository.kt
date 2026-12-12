@@ -13,6 +13,7 @@ import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
 import com.example.blow_nexus.core.network.dto.UpdateDepartmentMemberPositionRequest
 import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
+import com.example.blow_nexus.core.network.dto.UpdateMemberRoleRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
 
 class MembersRepository(
@@ -48,6 +49,9 @@ class MembersRepository(
 
     suspend fun updateMemberStatus(id: Int, status: String, reason: String? = null): ApiResult<MemberDetailDto> =
         caller.call { api.updateMemberStatus(id, UpdateMemberStatusRequest(status, reason)).data }
+
+    suspend fun updateMemberRole(id: Int, role: String): ApiResult<MemberDetailDto> =
+        caller.call { api.updateMemberRole(id, UpdateMemberRoleRequest(role)).data }
 
     suspend fun listDepartments(): ApiResult<List<DepartmentSummaryDto>> =
         caller.call { api.listDepartments().data }
