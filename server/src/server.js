@@ -65,7 +65,8 @@ app.use('/api/v1/departments', createDepartmentsRouter({
 app.use('/api/v1/members', createMembersRouter({
   pool,
   authenticate,
-  requireAdmin: requireRole('owner', 'exec')
+  requireAdmin: requireRole('owner', 'exec'),
+  requireOwner: requireRole('owner')
 }));
 // Chặn thành viên chưa duyệt (pending) hoặc đã vô hiệu hóa gọi nhóm API sự kiện, điểm danh, thông báo, thống kê.
 app.use(['/api/v1/events', '/api/v1/attendance', '/api/v1/notifications', '/api/v1/stats'], authenticate, requireActiveMember);

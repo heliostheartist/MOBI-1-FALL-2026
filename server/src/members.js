@@ -25,7 +25,7 @@ const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req,
  * shared middleware from the host API; defaults are provided for this standalone
  * starter so the endpoints remain protected when run directly.
  */
-export function createMembersRouter({ pool, authenticate, requireAdmin }) {
+export function createMembersRouter({ pool, authenticate, requireAdmin, requireOwner }) {
   if (!pool) throw new Error('createMembersRouter requires a PostgreSQL pool');
   const router = Router();
   const auth = authenticate ?? ((req, res, next) => {
@@ -42,6 +42,12 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
   const admin = requireAdmin ?? ((req, res, next) => {
     if (!['owner', 'exec'].includes(req.user?.role)) {
       return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện thao tác này' } });
+    }
+    next();
+  });
+  const owner = requireOwner ?? ((req, res, next) => {
+    if (req.user?.role !== 'owner') {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Chỉ Chủ nhiệm mới có quyền thực hiện thao tác này' } });
     }
     next();
   });
@@ -347,6 +353,61 @@ export function createMembersRouter({ pool, authenticate, requireAdmin }) {
              updated_at = now()
          WHERE id = $4`,
         [status, reason, invalidateToken ? 1 : 0, id]
+      );
+      const detail = await fetchMemberDetail(client, id);
+      await client.query('COMMIT');
+      return res.json({ data: detail });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }));
+
+  // PATCH /api/v1/members/:id/role (T8 / UC19) — Chỉ Chủ nhiệm được đổi vai trò hệ thống (exec, member).
+  // Không tăng token_version để quyền mới có hiệu lực ngay ở lần gọi API tiếp theo (auth middleware đọc role trực tiếp từ DB).
+  router.patch('/:id/role', auth, owner, asyncRoute(async (req, res) => {
+    const id = parsePositiveInt(req.params.id, null);
+    if (!id) return badRequest(res, 'id không hợp lệ');
+
+    const role = String(req.body?.role ?? '').trim();
+    if (role === 'owner') {
+      return badRequest(
+        res,
+        'Không thể gán vai trò Chủ nhiệm tại đây. Vui lòng dùng chức năng Chuyển giao Chủ nhiệm.',
+        { role: 'Dùng POST /club/transfer-ownership (UC20) để chuyển giao Chủ nhiệm' }
+      );
+    }
+    if (!['exec', 'member'].includes(role)) {
+      return badRequest(res, 'Vai trò không hợp lệ', { role: 'Chỉ chấp nhận exec hoặc member' });
+    }
+    if (String(id) === String(req.user?.id)) {
+      return badRequest(
+        res,
+        'Không thể tự thay đổi vai trò Chủ nhiệm của chính mình. Vui lòng dùng chức năng Chuyển giao Chủ nhiệm.'
+      );
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const existing = await client.query('SELECT id, role, status FROM users WHERE id = $1 FOR UPDATE', [id]);
+      if (!existing.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy thành viên' } });
+      }
+      if (['CHU_NHIEM', 'owner'].includes(existing.rows[0].role)) {
+        await client.query('ROLLBACK');
+        return badRequest(
+          res,
+          'Không thể thay đổi vai trò của Chủ nhiệm tại đây. Vui lòng dùng chức năng Chuyển giao Chủ nhiệm.'
+        );
+      }
+
+      await client.query(
+        'UPDATE users SET role = $1, updated_at = now() WHERE id = $2',
+        [DB_ROLES[role], id]
       );
       const detail = await fetchMemberDetail(client, id);
       await client.query('COMMIT');

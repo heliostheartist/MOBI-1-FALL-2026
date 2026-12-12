@@ -67,6 +67,10 @@ data class UpdateMemberStatusRequest(
     val reason: String? = null,
 )
 
+data class UpdateMemberRoleRequest(
+    val role: String,
+)
+
 data class SubmitLeaveRequest(val reason: String)
 
 data class LeaveRequestDto(
