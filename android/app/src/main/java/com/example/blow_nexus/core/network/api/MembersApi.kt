@@ -1,12 +1,15 @@
 package com.example.blow_nexus.core.network.api
 
+import com.example.blow_nexus.core.network.dto.AddDepartmentMemberRequest
 import com.example.blow_nexus.core.network.dto.CreateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.CreateMemberRequest
 import com.example.blow_nexus.core.network.dto.DataEnvelope
+import com.example.blow_nexus.core.network.dto.DepartmentMemberDto
 import com.example.blow_nexus.core.network.dto.DepartmentSummaryDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MembersPagedEnvelope
 import com.example.blow_nexus.core.network.dto.MessageData
+import com.example.blow_nexus.core.network.dto.UpdateDepartmentMemberPositionRequest
 import com.example.blow_nexus.core.network.dto.UpdateDepartmentRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberRequest
 import com.example.blow_nexus.core.network.dto.UpdateMemberStatusRequest
@@ -62,5 +65,27 @@ interface MembersApi {
 
     @DELETE("departments/{id}")
     suspend fun deleteDepartment(@Path("id") id: Int): DataEnvelope<MessageData>
+
+    @GET("departments/{id}/members")
+    suspend fun listDepartmentMembers(@Path("id") departmentId: Int): DataEnvelope<List<DepartmentMemberDto>>
+
+    @POST("departments/{id}/members")
+    suspend fun addDepartmentMember(
+        @Path("id") departmentId: Int,
+        @Body body: AddDepartmentMemberRequest,
+    ): DataEnvelope<DepartmentMemberDto>
+
+    @PATCH("departments/{id}/members/{userId}")
+    suspend fun updateDepartmentMemberPosition(
+        @Path("id") departmentId: Int,
+        @Path("userId") userId: Int,
+        @Body body: UpdateDepartmentMemberPositionRequest,
+    ): DataEnvelope<DepartmentMemberDto>
+
+    @DELETE("departments/{id}/members/{userId}")
+    suspend fun removeDepartmentMember(
+        @Path("id") departmentId: Int,
+        @Path("userId") userId: Int,
+    ): DataEnvelope<MessageData>
 }
 

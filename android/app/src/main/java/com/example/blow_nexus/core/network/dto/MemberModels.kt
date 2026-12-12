@@ -100,3 +100,24 @@ data class UpdateDepartmentRequest(
     val description: String?,
 )
 
+data class DepartmentMemberDto(
+    @SerializedName("user_id") val userId: Int,
+    @SerializedName("full_name") val fullName: String,
+    @SerializedName("student_id") val studentId: String?,
+    val email: String,
+    @SerializedName("avatar_url") val avatarUrl: String?,
+    val role: String,
+    val status: String,
+    val position: String,
+    @SerializedName("joined_at") val joinedAt: String? = null,
+)
+
+data class AddDepartmentMemberRequest(
+    @SerializedName("user_id") val userId: Int,
+    val position: String = "member",
+)
+
+data class UpdateDepartmentMemberPositionRequest(
+    val position: String,
+)
+
