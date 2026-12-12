@@ -83,14 +83,7 @@ class NotificationsFragment : Fragment(R.layout.tv_screen_notifications) {
         view.findViewById<TextView>(R.id.mark_all_read).setOnClickListener {
             model.markAllRead(); eventModel.markAllRead(); render(); renderEventCards()
         }
-        val isAdmin = (requireActivity().application as NexusApp).container.session.isAdmin
-        val adminNoticeBtn = view.findViewById<TextView>(R.id.open_admin_notice_history)
-        adminNoticeBtn.visibility = if (isAdmin) View.VISIBLE else View.GONE
-        adminNoticeBtn.setOnClickListener {
-            if (isAdmin) {
-                findNavController().navigate(R.id.action_notificationsFragment_to_notificationHistoryFragment)
-            }
-        }
+        view.findViewById<TextView>(R.id.open_admin_notice_history).visibility = View.GONE
         render()
         renderEventCards()
         eventModel.refresh()
