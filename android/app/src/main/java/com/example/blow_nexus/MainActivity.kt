@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.blow_nexus.core.di.appContainer
 import com.example.blow_nexus.core.network.dto.DepartmentMemberDto
 import com.example.blow_nexus.core.network.dto.MemberDetailDto
+import com.example.blow_nexus.core.network.dto.MemberItemDto
 import com.example.blow_nexus.core.network.dto.LeaveRequestDto
 import com.example.blow_nexus.core.network.ApiResult
 import com.example.blow_nexus.core.ui.launchWhenStarted
@@ -84,6 +85,8 @@ class MainActivity : AppCompatActivity() {
     private var statisticsTo: String? = null
     private var qrCountdown: CountDownTimer? = null
     private var screenBack: (() -> Unit)? = null
+    private var transferCandidates: List<MemberItemDto> = emptyList()
+    private var selectedTransferCandidate: MemberItemDto? = null
     private val otherPresentCount = 31
     private val otherAbsentCount = 6
 
@@ -1024,8 +1027,8 @@ class MainActivity : AppCompatActivity() {
             view.findViewById<TextView>(R.id.leave_complete_member_meta).text =
                 "${it.studentId.orEmpty()} · ${it.departmentNames.orEmpty()}"
         }
-        view.findViewById<TextView>(R.id.leave_complete_back).setOnClickListener { showAdminAccount() }
-        view.findViewById<Button>(R.id.leave_complete_profile).setOnClickListener { showAdminAccount() }
+        view.findViewById<TextView>(R.id.leave_complete_back).setOnClickListener { showLeaveClubAdmin() }
+        view.findViewById<Button>(R.id.leave_complete_profile).setOnClickListener { showLeaveClubAdmin() }
     }
 
     private fun showLeaveApproval(request: LeaveRequestDto) {
@@ -1063,7 +1066,48 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.chair_transfer_back).setOnClickListener { showAdminAccount() }
-        view.findViewById<Button>(R.id.chair_transfer_continue).setOnClickListener { showTransferConfirmation() }
+        val radioGroup = view.findViewById<RadioGroup>(R.id.chair_transfer_candidates)
+        val continueButton = view.findViewById<Button>(R.id.chair_transfer_continue)
+        radioGroup.removeAllViews()
+        selectedTransferCandidate = null
+        continueButton.isEnabled = false
+        lifecycleScope.launch {
+            when (val result = appContainer.membersRepository.listMembers(page = 1, limit = 100, status = "active")) {
+                is ApiResult.Success -> {
+                    val currentId = appContainer.session.user.value?.id
+                    transferCandidates = result.value.data.filter {
+                        it.id != currentId && it.status == "active" && it.role != "owner"
+                    }
+                    radioGroup.removeAllViews()
+                    transferCandidates.forEach { member ->
+                        val option = RadioButton(this@MainActivity).apply {
+                            id = View.generateViewId()
+                            text = "${member.fullName}\n${member.studentId.orEmpty()} · ${roleLabel(member.role)}"
+                            textSize = 14f
+                            setPadding(24, 24, 24, 24)
+                            buttonTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(7, 134, 163))
+                            setBackgroundResource(R.drawable.card_bg)
+                            layoutParams = RadioGroup.LayoutParams(
+                                RadioGroup.LayoutParams.MATCH_PARENT,
+                                RadioGroup.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = 12 }
+                            tag = member.id
+                        }
+                        radioGroup.addView(option)
+                    }
+                    radioGroup.setOnCheckedChangeListener { group, checkedId ->
+                        val checked = group.findViewById<RadioButton>(checkedId)
+                        val id = checked?.tag as? Int
+                        selectedTransferCandidate = transferCandidates.firstOrNull { it.id == id }
+                        continueButton.isEnabled = selectedTransferCandidate != null
+                    }
+                    if (transferCandidates.isNotEmpty()) radioGroup.check(radioGroup.getChildAt(0).id)
+                    else Toast.makeText(this@MainActivity, "Không có thành viên đang hoạt động đủ điều kiện", Toast.LENGTH_LONG).show()
+                }
+                is ApiResult.Failure -> Toast.makeText(this@MainActivity, result.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
+            }
+        }
+        continueButton.setOnClickListener { if (selectedTransferCandidate != null) showTransferConfirmation() }
     }
 
     private fun showTransferConfirmation() {
@@ -1071,7 +1115,50 @@ class MainActivity : AppCompatActivity() {
         bottomNav.visibility = View.GONE
         val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer_confirmation, container, false)
         container.removeAllViews(); container.addView(view)
+        val candidate = selectedTransferCandidate ?: run { showChairTransfer(); return }
+        val root = (view as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup
+        val ownerCard = root.getChildAt(2) as android.view.ViewGroup
+        (ownerCard.getChildAt(1) as TextView).text = candidate.fullName
+        (ownerCard.getChildAt(2) as TextView).text = "${candidate.studentId.orEmpty()} · ${roleLabel(candidate.role)}"
         view.findViewById<TextView>(R.id.transfer_confirmation_back).setOnClickListener { showChairTransfer() }
+        view.findViewById<TextView>(R.id.transfer_back_to_selection).setOnClickListener { showChairTransfer() }
+        view.findViewById<Button>(R.id.confirm_chair_transfer).setOnClickListener {
+            val password = view.findViewById<EditText>(R.id.transfer_current_password)
+            if (password.text.isNullOrBlank()) {
+                password.error = "Nhập mật khẩu hiện tại để xác nhận"
+                password.requestFocus()
+            } else {
+                val confirmButton = view.findViewById<Button>(R.id.confirm_chair_transfer)
+                confirmButton.isEnabled = false
+                lifecycleScope.launch {
+                    when (val result = appContainer.membersRepository.transferOwnership(candidate.id, password.text.toString())) {
+                        is ApiResult.Success -> showTransferSuccess(result.value.newOwner.fullName)
+                        is ApiResult.Failure -> {
+                            confirmButton.isEnabled = true
+                            Toast.makeText(this@MainActivity, result.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showTransferSuccess(newOwnerName: String) {
+        activeScreen = "transfer_success"
+        bottomNav.visibility = View.GONE
+        val view = layoutInflater.inflate(R.layout.qt_screen_chair_transfer_success, container, false)
+        container.removeAllViews(); container.addView(view)
+        val root = (view as android.view.ViewGroup).getChildAt(0) as android.view.ViewGroup
+        val ownerCard = root.getChildAt(3) as android.view.ViewGroup
+        (ownerCard.getChildAt(1) as TextView).text = newOwnerName
+        view.findViewById<TextView>(R.id.transfer_success_continue).setOnClickListener { endTransferredSession() }
+    }
+
+    private fun endTransferredSession() {
+        lifecycleScope.launch {
+            appContainer.authRepository.logout()
+            NexusActivity.restartToAuth(this@MainActivity)
+        }
     }
 
     private fun showRolePermission(member: MemberDetailDto) {
@@ -1409,10 +1496,8 @@ class MainActivity : AppCompatActivity() {
                 "detail" -> showList()
                 "team_detail", "team_form", "team_members" -> showTeams()
                 "locked_account", "chair_transfer", "transfer_confirmation" -> showAdminAccount()
-                "leave_club_admin" -> showAdminAccount()
-                "leave_club_approval" -> showLeaveClubAdmin()
-                "leave_club_complete" -> showLeaveClubAdmin()
-                "lock_account_confirmation" -> showLeaveClubAdmin()
+                "transfer_success" -> endTransferredSession()
+                "leave_club_admin", "leave_club_approval", "leave_club_complete", "lock_account_confirmation" -> showLeaveClubAdmin()
                 else -> showList()
             }
         } else super.onBackPressed()

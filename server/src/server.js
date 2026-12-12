@@ -11,6 +11,7 @@ import { createLeaveRequestsRouter } from './leave-requests.js';
 import { createDepartmentsRouter } from './departments.js';
 import { createAttendanceRouter } from './attendance.js';
 import { createEventsRouter } from './events.js';
+import { createClubRouter } from './club.js';
 
 const { Pool } = pg;
 const app = express();
@@ -48,6 +49,7 @@ app.get('/', (req, res) => res.type('html').send(`<!doctype html>
 </body></html>`));
 app.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
 const authenticate = createAuthMiddleware({ pool, jwtSecret });
+app.use('/api/v1/club', createClubRouter({ pool, authenticate, requireOwner: requireRole('owner') }));
 app.use('/api/v1', createAuthRouter({ pool, jwtSecret, mailer, uploadDir, publicUrl: process.env.PUBLIC_URL }));
 app.use('/api/v1', createLeaveRequestsRouter({
   pool,

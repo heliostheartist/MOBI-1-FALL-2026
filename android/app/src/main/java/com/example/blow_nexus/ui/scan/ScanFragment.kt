@@ -3,6 +3,9 @@ package com.example.blow_nexus.ui.scan
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -67,10 +70,12 @@ class ScanFragment : Fragment() {
         frame.addView(previewView, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         placeholder?.bringToFront()
         frame.setOnClickListener { bindCamera() }
-        screen.findViewById<TextView>(R.id.member_scan_flash).setOnClickListener { button ->
+        val flashButton = screen.findViewById<TextView>(R.id.member_scan_flash)
+        updateFlashButton(flashButton)
+        flashButton.setOnClickListener { button ->
             flashEnabled = !flashEnabled
             camera?.cameraControl?.enableTorch(flashEnabled)
-            (button as TextView).text = if (flashEnabled) "⚡ Tắt đèn flash" else "⚡ Bật đèn flash"
+            updateFlashButton(button as TextView)
         }
         screen.findViewById<TextView>(R.id.member_scan_back).setOnClickListener { findNavController().navigateUp() }
 
@@ -140,6 +145,18 @@ class ScanFragment : Fragment() {
         }
     }
 
+    private fun updateFlashButton(button: TextView) {
+        val icon = "ϟ"
+        val label = if (flashEnabled) "Tắt đèn flash" else "Bật đèn flash"
+        val buttonText = SpannableString("$icon   $label")
+        val iconColor = ContextCompat.getColor(
+            requireContext(),
+            if (flashEnabled) R.color.flash_icon_on else R.color.flash_icon_off
+        )
+        buttonText.setSpan(ForegroundColorSpan(iconColor), 0, icon.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        button.text = buttonText
+    }
+
     private fun showSuccess(result: AttendanceCheckInResult) {
         val root = host ?: return
         val screen = scanScreen ?: return
@@ -170,6 +187,8 @@ class ScanFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        camera?.cameraControl?.enableTorch(false)
+        flashEnabled = false
         cameraProvider?.unbindAll()
         camera = null
         cameraProvider = null

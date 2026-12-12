@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/screen_bg">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="24dp"
-    android:paddingTop="18dp"
-    android:background="@color/screen_bg">
+    android:paddingTop="18dp">
 
     <TextView
         android:id="@+id/chair_transfer_back"
@@ -48,6 +53,7 @@
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Thành viên đang hoạt động trong CLB" android:textColor="@color/muted" android:textSize="12sp" />
 
     <RadioGroup
+        android:id="@+id/chair_transfer_candidates"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp">
@@ -76,3 +82,4 @@
         android:textColor="@color/white"
         android:textSize="15sp" />
 </LinearLayout>
+</ScrollView>

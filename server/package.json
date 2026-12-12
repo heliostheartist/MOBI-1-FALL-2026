@@ -8,7 +8,9 @@
     "dev": "node --watch src/server.js",
     "db:seed:demo": "node src/seed-demo.js",
     "db:attendance": "node src/apply-attendance-migration.js",
-    "db:uc12-13": "node src/apply-uc12-13-migration.js"
+    "db:uc12-13": "node src/apply-uc12-13-migration.js",
+    "db:uc20": "node src/apply-uc20-migration.js",
+    "test:attendance": "node --test test/attendance.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
