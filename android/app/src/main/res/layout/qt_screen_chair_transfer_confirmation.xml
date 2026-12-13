@@ -1,23 +1,166 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F3F8F9" android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-        <TextView android:id="@+id/transfer_confirmation_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="‹   Xác nhận chuyển giao" android:textColor="#0D3042" android:textSize="22sp" android:textStyle="bold" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="      UC20 · Kiểm tra trước khi hoàn tất" android:textColor="#607B89" android:textSize="12sp" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="100dp" android:layout_marginTop="24dp" android:background="#E2F4F7" android:gravity="center_vertical" android:orientation="vertical" android:padding="16dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CHỦ NHIỆM MỚI" android:textColor="#0786A3" android:textSize="10sp" android:textStyle="bold" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Nguyễn Minh Thư" android:textColor="#0D3042" android:textSize="20sp" android:textStyle="bold" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Trưởng ban · Ban Truyền thông" android:textColor="#607B89" android:textSize="12sp" />
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F3F8F9"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/transfer_confirmation_back"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="‹   Xác nhận chuyển giao"
+            android:textColor="#0D3042"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="      Kiểm tra trước khi hoàn tất"
+            android:textColor="#607B89"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_info_box"
+            android:gravity="center_vertical"
+            android:minHeight="100dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="CHỦ NHIỆM MỚI"
+                android:textColor="#0786A3"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Nguyễn Minh Thư"
+                android:textColor="#0D3042"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Trưởng ban · Ban Truyền thông"
+                android:textColor="#607B89"
+                android:textSize="12sp" />
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="#FCEBEC" android:orientation="vertical" android:padding="16dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kiểm tra đúng người kế nhiệm" android:textColor="#B54747" android:textSize="16sp" android:textStyle="bold" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="• Người được chọn nhận toàn quyền Chủ nhiệm.\n• Bạn chuyển về vai trò Ban điều hành.\n• Phiên quản trị hiện tại sẽ kết thúc.\n• Quyết định được lưu trong lịch sử quản trị." android:textColor="#607B89" android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_danger_box"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Kiểm tra đúng người kế nhiệm"
+                android:textColor="#B54747"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="2dp"
+                android:text="• Người được chọn nhận toàn quyền Chủ nhiệm.\n• Bạn chuyển về vai trò Ban điều hành.\n• Phiên quản trị hiện tại sẽ kết thúc.\n• Quyết định được lưu trong lịch sử quản trị."
+                android:textColor="#607B89"
+                android:textSize="12sp" />
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="94dp" android:layout_marginTop="16dp" android:background="#FFFFFF" android:orientation="vertical" android:padding="14dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mật khẩu hiện tại *" android:textColor="#0D3042" android:textSize="12sp" android:textStyle="bold" />
-            <EditText android:id="@+id/transfer_current_password" android:layout_width="match_parent" android:layout_height="38dp" android:background="@android:color/transparent" android:hint="Nhập mật khẩu hiện tại" android:inputType="textPassword" android:textColor="#0D3042" android:textColorHint="#607B89" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Xác thực lại trước khi hoàn tất chuyển giao." android:textColor="#607B89" android:textSize="10sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Mật khẩu hiện tại *"
+                android:textColor="#0D3042"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/transfer_current_password"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/input_bg"
+                android:hint="Nhập mật khẩu hiện tại"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:singleLine="true"
+                android:textColor="#0D3042"
+                android:textColorHint="#607B89"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Xác thực lại trước khi hoàn tất chuyển giao."
+                android:textColor="#607B89"
+                android:textSize="11sp" />
         </LinearLayout>
-        <Button android:id="@+id/confirm_chair_transfer" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="16dp" android:backgroundTint="#B54747" android:text="Xác nhận chuyển giao Chủ nhiệm" android:textAllCaps="false" android:textColor="#FFFFFF" />
-        <TextView android:id="@+id/transfer_back_to_selection" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginTop="12dp" android:background="#FFFFFF" android:clickable="true" android:focusable="true" android:gravity="center" android:text="Quay lại chọn người kế nhiệm" android:textColor="#0089A8" android:textSize="14sp" android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/confirm_chair_transfer"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="18dp"
+            android:backgroundTint="#B54747"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Xác nhận chuyển giao Chủ nhiệm"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:cornerRadius="26dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/transfer_back_to_selection"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Quay lại chọn người kế nhiệm"
+            android:textAllCaps="false"
+            android:textColor="#0089A8"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="#FFFFFF"
+            app:cornerRadius="26dp"
+            app:strokeColor="#D5E4EA"
+            app:strokeWidth="1dp" />
     </LinearLayout>
 </ScrollView>

@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
         bottomNav = findViewById(R.id.bottom_navigation)
         findViewById<View>(R.id.nav_teams).setOnClickListener { showTeams() }
         findViewById<View>(R.id.nav_profile).setOnClickListener { showAdminAccount() }
-        findViewById<View>(R.id.nav_overview).setOnClickListener { showAttendanceStatistics() }
+        findViewById<View>(R.id.nav_overview).setOnClickListener { showAdminOverview() }
         findViewById<View>(R.id.nav_events).setOnClickListener { showManagedEvents() }
         findViewById<View>(R.id.nav_notifications).setOnClickListener { showAdminNotifications() }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { view, insets ->
@@ -225,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         }
         membersVm.loadDepartments()
         membersVm.loadMembers(page = 1)
-        showTeams()
+        showAdminOverview()
     }
 
     private fun currentTeams(state: MembersUiState): List<ClubTeam> {
@@ -1129,16 +1129,26 @@ class MainActivity : AppCompatActivity() {
                 password.requestFocus()
             } else {
                 val confirmButton = view.findViewById<Button>(R.id.confirm_chair_transfer)
-                confirmButton.isEnabled = false
-                lifecycleScope.launch {
-                    when (val result = appContainer.membersRepository.transferOwnership(candidate.id, password.text.toString())) {
-                        is ApiResult.Success -> showTransferSuccess(result.value.newOwner.fullName)
-                        is ApiResult.Failure -> {
-                            confirmButton.isEnabled = true
-                            Toast.makeText(this@MainActivity, result.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Xác nhận chuyển giao Chủ nhiệm")
+                    .setMessage(
+                        "Bạn có chắc chắn muốn chuyển quyền Chủ nhiệm cho ${candidate.fullName} không? " +
+                            "Sau khi xác nhận, tài khoản của bạn sẽ chuyển về vai trò Ban điều hành và phiên hiện tại sẽ kết thúc."
+                    )
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton("Chuyển giao") { _, _ ->
+                        confirmButton.isEnabled = false
+                        lifecycleScope.launch {
+                            when (val result = appContainer.membersRepository.transferOwnership(candidate.id, password.text.toString())) {
+                                is ApiResult.Success -> showTransferSuccess(result.value.newOwner.fullName)
+                                is ApiResult.Failure -> {
+                                    confirmButton.isEnabled = true
+                                    Toast.makeText(this@MainActivity, result.error.toMessage(this@MainActivity), Toast.LENGTH_LONG).show()
+                                }
+                            }
                         }
                     }
-                }
+                    .show()
             }
         }
     }
@@ -1739,15 +1749,114 @@ class MainActivity : AppCompatActivity() {
             ?: body.optString("message").takeIf { it.isNotBlank() }
             ?: if (status == 0) "Không kết nối được API. Kiểm tra địa chỉ máy chủ." else "API trả lỗi HTTP $status"
 
+    private fun showAdminOverview() {
+        removeManagedEvents()
+        qrCountdown?.cancel()
+        screenBack = null
+        activeScreen = "overview"
+        teamsView = null; memberListView = null; memberDetailView = null; memberFormView = null
+        bottomNav.visibility = View.VISIBLE
+        updateBottomNav(R.id.nav_overview)
+        val view = layoutInflater.inflate(R.layout.qt_screen_admin_overview, container, false)
+        container.removeAllViews(); container.addView(view)
+
+        val now = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+        val month = now.monthValue
+        val year = now.year
+        val timeText = String.format("%02d:%02d", now.hour, now.minute)
+        view.findViewById<TextView>(R.id.overview_subtitle).text = "Ban chủ nhiệm · Tháng $month, $year"
+        view.findViewById<TextView>(R.id.overview_hero_badge).text = "BLOW NEXUS  /  THÁNG $month"
+        view.findViewById<TextView>(R.id.overview_updated_at).text = "Dữ liệu cập nhật lúc $timeText hôm nay"
+
+        view.findViewById<View>(R.id.overview_notifications_bell).setOnClickListener { showAdminNotifications() }
+        view.findViewById<View>(R.id.overview_kpi_members).setOnClickListener { showList() }
+        view.findViewById<View>(R.id.overview_kpi_upcoming).setOnClickListener { showManagedEvents() }
+        view.findViewById<View>(R.id.overview_kpi_attendance).setOnClickListener { showAttendanceStatistics() }
+        view.findViewById<View>(R.id.overview_create_event).setOnClickListener { showManagedEvents() }
+        view.findViewById<View>(R.id.overview_manage_teams).setOnClickListener { showTeams() }
+        view.findViewById<View>(R.id.overview_compose_notice).setOnClickListener { showAdminNotifications() }
+        view.findViewById<View>(R.id.overview_activity_stats).setOnClickListener { showAttendanceStatistics() }
+        view.findViewById<View>(R.id.overview_all_events).setOnClickListener { showManagedEvents() }
+        view.findViewById<View>(R.id.overview_upcoming_card).setOnClickListener { showManagedEvents() }
+
+        val memberCountView = view.findViewById<TextView>(R.id.overview_member_count)
+        val upcomingCountView = view.findViewById<TextView>(R.id.overview_upcoming_count)
+        val attendanceRateView = view.findViewById<TextView>(R.id.overview_attendance_rate)
+
+        val cachedTotal = membersVm.state.value.pagination.total
+        if (cachedTotal > 0) memberCountView.text = cachedTotal.toString()
+
+        apiRequest("GET", "/members?page=1&limit=1&status=active") { status, body ->
+            if (activeScreen != "overview") return@apiRequest
+            if (status in 200..299) {
+                val total = body.optJSONObject("pagination")?.optInt("total", 0) ?: 0
+                memberCountView.text = total.toString()
+            }
+        }
+
+        apiRequest("GET", "/events?status=upcoming&page=1&limit=5") { status, body ->
+            if (activeScreen != "overview") return@apiRequest
+            if (status in 200..299) {
+                val arr = body.optJSONArray("data")
+                val total = body.optJSONObject("pagination")?.optInt("total", arr?.length() ?: 0) ?: (arr?.length() ?: 0)
+                upcomingCountView.text = String.format("%02d", total)
+                if (arr != null && arr.length() > 0) {
+                    val ev = arr.getJSONObject(0)
+                    val title = ev.optString("title", "Sự kiện CLB")
+                    val location = ev.optString("location", "")
+                    val capacity = ev.optInt("capacity", 0)
+                    val registered = ev.optInt("registered_count", 0)
+                    val remaining = (capacity - registered).coerceAtLeast(0)
+                    val startRaw = ev.optString("start_time", "")
+                    val endRaw = ev.optString("end_time", "")
+                    val vnZone = java.time.ZoneId.of("Asia/Ho_Chi_Minh")
+                    val startZdt = try { Instant.parse(startRaw).atZone(vnZone) } catch (_: Exception) { null }
+                    val endZdt = try { Instant.parse(endRaw).atZone(vnZone) } catch (_: Exception) { null }
+
+                    view.findViewById<TextView>(R.id.overview_event_day).text =
+                        startZdt?.let { String.format("%02d", it.dayOfMonth) } ?: "—"
+                    view.findViewById<TextView>(R.id.overview_event_month).text =
+                        startZdt?.let { "THÁNG ${it.monthValue}" } ?: "THÁNG"
+                    view.findViewById<TextView>(R.id.overview_event_title).text = title
+                    val timeRange = if (startZdt != null && endZdt != null) {
+                        String.format("%02d:%02d – %02d:%02d", startZdt.hour, startZdt.minute, endZdt.hour, endZdt.minute)
+                    } else ""
+                    view.findViewById<TextView>(R.id.overview_event_meta).text =
+                        listOf(timeRange, location).filter { it.isNotBlank() }.joinToString(" · ")
+                    view.findViewById<TextView>(R.id.overview_event_capacity).text =
+                        if (capacity > 0) "$registered/$capacity đã đăng ký · Còn $remaining chỗ" else "$registered đã đăng ký"
+                }
+            }
+        }
+
+        apiRequest("GET", "/stats/events?page=1&limit=100") { status, body ->
+            if (activeScreen != "overview") return@apiRequest
+            if (status in 200..299) {
+                val rows = body.optJSONArray("data")
+                var reg = 0
+                var att = 0
+                if (rows != null) {
+                    for (i in 0 until rows.length()) {
+                        val r = rows.getJSONObject(i)
+                        reg += r.optInt("registered", 0)
+                        att += r.optInt("attended", 0)
+                    }
+                }
+                val rate = if (reg > 0) att * 100 / reg else 0
+                attendanceRateView.text = "$rate%"
+            }
+        }
+    }
+
     private fun showAttendanceStatistics() {
         removeManagedEvents()
         qrCountdown?.cancel()
-        screenBack = { showTeams() }
+        screenBack = { showAdminOverview() }
         bottomNav.visibility = View.VISIBLE
         updateBottomNav(R.id.nav_overview)
         val view = layoutInflater.inflate(R.layout.qt_screen_attendance_statistics, container, false)
         container.removeAllViews(); container.addView(view)
-        view.findViewById<TextView>(R.id.statistics_back).setOnClickListener { showTeams() }
+        view.findViewById<TextView>(R.id.statistics_back).setOnClickListener { showAdminOverview() }
         view.findViewById<TextView>(R.id.statistics_period_filter).setOnClickListener {
             val options = listOf("Tháng 11, 2026", "Tháng 10, 2026", "Tháng 9, 2026", "Toàn thời gian")
             AlertDialog.Builder(this).setTitle("Lọc thống kê").setItems(options.toTypedArray()) { _, index ->

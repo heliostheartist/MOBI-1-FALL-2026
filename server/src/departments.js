@@ -13,7 +13,8 @@ function parsePositiveInt(value) {
 const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 const POSITIONS = new Set(['head', 'deputy', 'member']);
-const DB_POSITIONS = { head: 'head', deputy: 'deputy', member: 'member' };
+const LEGACY_DB_POSITIONS = { head: 'TRUONG_BAN', deputy: 'PHO_BAN', member: 'THANH_VIEN' };
+const MODERN_DB_POSITIONS = { head: 'head', deputy: 'deputy', member: 'member' };
 
 const POSITION_SQL_CASE = `CASE dm.position
   WHEN 'TRUONG_BAN' THEN 'head'
@@ -31,6 +32,32 @@ const POSITION_SORT_SQL = `CASE dm.position
   ELSE 3
 END`;
 
+async function detectDepartmentMembersSchema(pool) {
+  const [colsRes, conRes] = await Promise.all([
+    pool.query(
+      `SELECT column_name
+       FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'department_members'`
+    ),
+    pool.query(
+      `SELECT pg_get_constraintdef(oid) AS def
+       FROM pg_constraint
+       WHERE conrelid = 'public.department_members'::regclass AND contype = 'c'`
+    )
+  ]);
+  const cols = new Set(colsRes.rows.map((r) => r.column_name));
+  const joinedAtExpr = cols.has('joined_at')
+    ? 'dm.joined_at'
+    : cols.has('created_at')
+      ? 'dm.created_at AS joined_at'
+      : 'NULL::timestamptz AS joined_at';
+  const checkDefs = conRes.rows.map((r) => String(r.def ?? '')).join(' ');
+  const dbPositions = checkDefs.includes('TRUONG_BAN') && !checkDefs.includes("'head'")
+    ? LEGACY_DB_POSITIONS
+    : MODERN_DB_POSITIONS;
+  return { joinedAtExpr, dbPositions };
+}
+
 async function fetchDepartmentSummary(client, id) {
   const result = await client.query(
     `SELECT d.id, d.name, d.description,
@@ -44,11 +71,11 @@ async function fetchDepartmentSummary(client, id) {
   return result.rows[0] ?? null;
 }
 
-async function fetchDepartmentMember(client, departmentId, userId) {
+async function fetchDepartmentMember(client, departmentId, userId, joinedAtExpr = 'dm.joined_at') {
   const result = await client.query(
     `SELECT u.id::int AS user_id, u.full_name, u.mssv AS student_id, u.email, u.avatar_url,
             CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
-            u.status, ${POSITION_SQL_CASE} AS position, dm.created_at AS joined_at
+            u.status, ${POSITION_SQL_CASE} AS position, ${joinedAtExpr}
      FROM department_members dm
      JOIN users u ON u.id = dm.user_id
      WHERE dm.department_id = $1 AND dm.user_id = $2`,
@@ -81,6 +108,16 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
     next();
   });
   const owner = requireOwner;
+  let schemaPromise = null;
+  const getSchema = () => {
+    if (!schemaPromise) {
+      schemaPromise = detectDepartmentMembersSchema(pool).catch((err) => {
+        schemaPromise = null;
+        throw err;
+      });
+    }
+    return schemaPromise;
+  };
 
   // GET /api/v1/departments
   router.get('/', auth, active, asyncRoute(async (req, res) => {
@@ -265,10 +302,11 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
       return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Không tìm thấy ban' } });
     }
 
+    const { joinedAtExpr } = await getSchema();
     const result = await pool.query(
       `SELECT u.id::int AS user_id, u.full_name, u.mssv AS student_id, u.email, u.avatar_url,
               CASE u.role WHEN 'CHU_NHIEM' THEN 'owner' WHEN 'BDH' THEN 'exec' ELSE 'member' END AS role,
-              u.status, ${POSITION_SQL_CASE} AS position, dm.created_at AS joined_at
+              u.status, ${POSITION_SQL_CASE} AS position, ${joinedAtExpr}
        FROM department_members dm
        JOIN users u ON u.id = dm.user_id
        WHERE dm.department_id = $1
@@ -329,22 +367,23 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
         });
       }
 
+      const { joinedAtExpr, dbPositions } = await getSchema();
       if (position === 'head') {
         await client.query(
           `UPDATE department_members
-           SET position = 'THANH_VIEN'
+           SET position = $2
            WHERE department_id = $1 AND position IN ('TRUONG_BAN', 'head')`,
-          [id]
+          [id, dbPositions.member]
         );
       }
 
       await client.query(
         `INSERT INTO department_members (department_id, user_id, position)
          VALUES ($1, $2, $3)`,
-        [id, userId, DB_POSITIONS[position]]
+        [id, userId, dbPositions[position]]
       );
 
-      const member = await fetchDepartmentMember(client, id, userId);
+      const member = await fetchDepartmentMember(client, id, userId, joinedAtExpr);
       await client.query('COMMIT');
       return res.status(201).json({ data: member });
     } catch (err) {
@@ -391,12 +430,13 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
         return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Thành viên không thuộc ban này' } });
       }
 
+      const { joinedAtExpr, dbPositions } = await getSchema();
       if (position === 'head') {
         await client.query(
           `UPDATE department_members
-           SET position = 'THANH_VIEN'
+           SET position = $3
            WHERE department_id = $1 AND position IN ('TRUONG_BAN', 'head') AND user_id <> $2`,
-          [id, userId]
+          [id, userId, dbPositions.member]
         );
       }
 
@@ -404,10 +444,10 @@ export function createDepartmentsRouter({ pool, authenticate, requireActive, req
         `UPDATE department_members
          SET position = $3
          WHERE department_id = $1 AND user_id = $2`,
-        [id, userId, DB_POSITIONS[position]]
+        [id, userId, dbPositions[position]]
       );
 
-      const member = await fetchDepartmentMember(client, id, userId);
+      const member = await fetchDepartmentMember(client, id, userId, joinedAtExpr);
       await client.query('COMMIT');
       return res.json({ data: member });
     } catch (err) {

@@ -164,7 +164,7 @@
     <string name="owner_leave_lock_desc">UC13 · Xem đơn xin rời CLB, duyệt kết quả hoặc khóa quyền đăng nhập.</string>
     <string name="owner_section_rights">Quyền Chủ nhiệm</string>
     <string name="owner_transfer">Chuyển giao Chủ nhiệm  →</string>
-    <string name="owner_transfer_desc">UC20 · Chọn người kế nhiệm và xác nhận thay đổi quyền quản trị.</string>
+    <string name="owner_transfer_desc">Chọn người kế nhiệm và xác nhận thay đổi quyền quản trị.</string>
     <string name="owner_only_title">Chỉ hiển thị với Chủ nhiệm</string>
     <string name="owner_only_body">Các thao tác quan trọng đều có màn xác nhận trước khi hoàn tất.</string>
     <string name="owner_back_overview">Về tổng quan quản trị</string>
