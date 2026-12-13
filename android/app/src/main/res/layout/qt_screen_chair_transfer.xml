@@ -34,7 +34,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="UC20 · Chủ nhiệm hiện tại"
+        android:text="Chủ nhiệm hiện tại"
         android:textColor="@color/muted"
         android:textSize="12sp" />
 
