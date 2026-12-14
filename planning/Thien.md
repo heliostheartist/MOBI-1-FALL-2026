@@ -21,7 +21,7 @@
 | 07/12/2026 | **T7** · Ban / UC17-18 | Điều phối thành viên trong ban, gán chức vụ Trưởng ban | T4, T6 | Một thành viên gán được vào nhiều ban | Hoàn thành · P1 |
 | 07/12/2026 | **T8** · Phân quyền / UC19 | Phân quyền vai trò hệ thống: Thành viên, Trưởng ban, Ban điều hành, Chủ nhiệm (khớp màn 23)<br>**UI:** QT-12, QT-18 | T4, L4 | Đổi vai trò có hiệu lực ngay ở lần gọi API sau | Hoàn thành · P1 |
 | 10/12/2026 | **T9** · Phân quyền / UC20 | Chuyển giao chức chủ nhiệm<br>**UI:** QT-18, QT-23, QT-24, QT-25<br>**Ghi chú:** UI chia hỗ trợ: Thiên phụ trách QT-23; Đạt phụ trách QT-24, QT-25. Thiên vẫn phụ trách nghiệp vụ/API của T9. | T8 | Quyền chuyển đúng người, chủ nhiệm cũ trở thành BĐH | Hoàn thành · P2 |
-| 11/12/2026 | **T10** · Kiểm thử / - | Tự test module Thành viên, Ban, Phân quyền và sửa lỗi | T7, T8 | Không còn lỗi nghiêm trọng | Chưa bắt đầu · P1 |
+| 11/12/2026 | **T10** · Kiểm thử / - | Tự test module Thành viên, Ban, Phân quyền và sửa lỗi | T7, T8 | Không còn lỗi nghiêm trọng | Hoàn thành · P1 |
 | 11/12/2026 | **Y9** · Kiểm thử / - | Test chức năng toàn app theo test case, ghi lỗi, đo chỉ tiêu (mở app, điểm danh, thông báo) | Y8, M5 (11/12) | Đạt ít nhất 90% test case | Chưa bắt đầu · P1 |
 | 12/12/2026 | **Y11** · Báo cáo / - | Viết báo cáo kiểm thử | Y10 | Báo cáo có số liệu đo và danh sách lỗi đã sửa | Chưa bắt đầu · P1 |
 | 12/12/2026 | **Y12** · Báo cáo / - | Tổng hợp báo cáo cuối: ghép phần từng người, thống nhất định dạng | T11, V11, D10, L14, Y11 | Báo cáo đầy đủ, đúng định dạng | Chưa bắt đầu · P1 |
