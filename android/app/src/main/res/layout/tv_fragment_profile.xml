@@ -44,13 +44,36 @@
                         android:textAppearance="@style/TextAppearance.BlowNexus.Subtitle" />
                 </LinearLayout>
 
-                <ImageButton
-                    android:id="@+id/btnBell"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/notifications_desc"
-                    android:src="@drawable/ic_notifications" />
+                <FrameLayout
+                    android:layout_width="40dp"
+                    android:layout_height="40dp">
+
+                    <ImageButton
+                        android:id="@+id/btnBell"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/notifications_desc"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_bell"
+                        app:tint="@color/navy" />
+
+                    <TextView
+                        android:id="@+id/tvBellBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="@drawable/bg_badge_red"
+                        android:gravity="center"
+                        android:minWidth="16dp"
+                        android:paddingHorizontal="4dp"
+                        android:textColor="@android:color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
             </LinearLayout>
 
             <!-- Thẻ thành viên -->

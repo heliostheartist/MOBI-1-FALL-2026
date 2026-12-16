@@ -17,10 +17,17 @@ class NotificationViewModel : ViewModel() {
     val state: StateFlow<NotificationState> = _state.asStateFlow()
 
     fun refresh() {
-        if (!Session.isLoggedIn || Session.isAdmin) { _state.value = NotificationState(); return }
+        if (!Session.isLoggedIn || Session.isAdmin) {
+            _state.value = NotificationState()
+            unreadBadgeCount.value = 0
+            return
+        }
         viewModelScope.launch {
             val r = EventRepository.notifications()
-            if (r is ApiResult.Success) _state.value = NotificationState(r.data.unread, r.data.items)
+            if (r is ApiResult.Success) {
+                _state.value = NotificationState(r.data.unread, r.data.items)
+                unreadBadgeCount.value = r.data.unread
+            }
         }
     }
 
@@ -29,5 +36,16 @@ class NotificationViewModel : ViewModel() {
             EventRepository.markAllRead()
             refresh()
         }
+    }
+
+    fun markRead(id: Int) {
+        viewModelScope.launch {
+            EventRepository.markRead(id)
+            refresh()
+        }
+    }
+
+    companion object {
+        val unreadBadgeCount = MutableStateFlow(0)
     }
 }

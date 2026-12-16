@@ -8,6 +8,8 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.blow_nexus.R
 import com.example.blow_nexus.core.di.appContainer
+import com.example.blow_nexus.core.ui.viewLaunch
+import com.example.clb.NotificationViewModel
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class HomeFragment : Fragment(R.layout.tv_screen_member_home) {
@@ -32,6 +34,13 @@ class HomeFragment : Fragment(R.layout.tv_screen_member_home) {
 
         view.findViewById<View>(R.id.home_bell).setOnClickListener {
             switchTab(R.id.notificationsFragment)
+        }
+        val bellBadge = view.findViewById<TextView>(R.id.home_bell_badge)
+        viewLaunch {
+            NotificationViewModel.unreadBadgeCount.collect { count ->
+                bellBadge.visibility = if (count > 0) View.VISIBLE else View.GONE
+                bellBadge.text = if (count > 99) "99+" else count.toString()
+            }
         }
         view.findViewById<View>(R.id.home_latest_notice).setOnClickListener {
             switchTab(R.id.notificationsFragment)

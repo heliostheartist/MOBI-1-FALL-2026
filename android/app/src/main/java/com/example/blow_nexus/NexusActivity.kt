@@ -4,13 +4,21 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
 import com.example.blow_nexus.core.session.SessionEndReason
 import com.example.blow_nexus.core.di.appContainer
+import com.example.blow_nexus.core.ui.LocalPushHelper
 import com.example.blow_nexus.core.ui.launchWhenStarted
 import com.example.blow_nexus.databinding.ActivityNexusBinding
+import com.example.clb.ApiResult as ClbApiResult
+import com.example.clb.EventRepository
+import com.example.clb.NotificationViewModel
 import com.example.clb.Session
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class NexusActivity : AppCompatActivity() {
 
@@ -35,6 +43,7 @@ class NexusActivity : AppCompatActivity() {
 
         binding = ActivityNexusBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        LocalPushHelper.requestPermissionIfNeeded(this)
 
         val host = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val nav = host.navController
@@ -91,6 +100,49 @@ class NexusActivity : AppCompatActivity() {
 
         launchWhenStarted {
             session.events.collect { restartToAuth(this@NexusActivity, it) }
+        }
+
+        // Polling nhẹ mỗi 5 giây khi mở app để tự bắn banner thông báo đẩy (heads-up) khi có tin mới.
+        launchWhenStarted {
+            while (isActive) {
+                fetchAndShowUnreadPush()
+                delay(5_000L)
+            }
+        }
+
+        // Hiển thị badge đỏ đếm thông báo chưa đọc trên tab Thông báo ở bottom nav.
+        launchWhenStarted {
+            NotificationViewModel.unreadBadgeCount.collect { count ->
+                if (count > 0) {
+                    val badge = binding.bottomNav.getOrCreateBadge(R.id.notificationsFragment)
+                    badge.isVisible = true
+                    badge.number = count
+                    badge.backgroundColor = android.graphics.Color.parseColor("#E5484D")
+                    badge.badgeTextColor = android.graphics.Color.WHITE
+                } else {
+                    binding.bottomNav.removeBadge(R.id.notificationsFragment)
+                }
+            }
+        }
+    }
+
+    private suspend fun fetchAndShowUnreadPush() {
+        if (!session.isLoggedIn || session.isAdmin) return
+        val userId = session.user.value?.id?.toString() ?: return
+        val res = EventRepository.notifications()
+        if (res is ClbApiResult.Success) {
+            NotificationViewModel.unreadBadgeCount.value = res.data.unread
+            res.data.items
+                .filter { !it.isRead && (it.type == "announcement_push" || it.type.startsWith("event_")) }
+                .forEach { n ->
+                    LocalPushHelper.showPushIfNew(
+                        context = this@NexusActivity,
+                        userId = userId,
+                        notificationId = n.id,
+                        title = n.title,
+                        body = n.body,
+                    )
+                }
         }
     }
 
