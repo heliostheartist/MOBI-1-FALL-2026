@@ -88,7 +88,8 @@ data class NotificationDto(
     val body: String,
     @SerializedName("created_at") val createdAt: String,
     @SerializedName("read_at") val readAt: String?,
-    @SerializedName("is_read") val isRead: Boolean
+    @SerializedName("is_read") val isRead: Boolean,
+    @SerializedName("sender_name") val senderName: String? = null
 )
 data class NotificationListResponse(
     val items: List<NotificationDto>,

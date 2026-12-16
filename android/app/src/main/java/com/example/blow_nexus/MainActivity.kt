@@ -31,6 +31,7 @@ import com.example.blow_nexus.core.network.dto.MemberDetailDto
 import com.example.blow_nexus.core.network.dto.MemberItemDto
 import com.example.blow_nexus.core.network.dto.LeaveRequestDto
 import com.example.blow_nexus.core.network.ApiResult
+import com.example.blow_nexus.core.ui.LocalPushHelper
 import com.example.blow_nexus.core.ui.launchWhenStarted
 import com.example.blow_nexus.core.ui.toMessage
 import com.example.blow_nexus.ui.admin.MembersEvent
@@ -118,6 +119,7 @@ class MainActivity : AppCompatActivity() {
 
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+        LocalPushHelper.requestPermissionIfNeeded(this)
         container = findViewById(R.id.screen_container)
         bottomNav = findViewById(R.id.bottom_navigation)
         findViewById<View>(R.id.nav_teams).setOnClickListener { showTeams() }
@@ -739,8 +741,10 @@ class MainActivity : AppCompatActivity() {
         val search = view.findViewById<EditText>(R.id.history_search)
         view.findViewById<Button>(R.id.history_compose).setOnClickListener { showAdminNotificationCompose() }
 
+        val sentItems = mutableListOf<ClubAnnouncement>()
+
         fun render() {
-            val all = notificationsVm.announcements
+            val all = if (sentItems.isNotEmpty()) sentItems else notificationsVm.announcements
             view.findViewById<TextView>(R.id.history_heading).text = getString(R.string.notification_history_heading, all.size)
             list.removeAllViews()
             val q = search.text.toString().trim()
@@ -788,6 +792,42 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
         render()
+
+        apiRequest("GET", "/notifications/sent?limit=50") { status, body ->
+            if (activeScreen != "notifications") return@apiRequest
+            if (status in 200..299) {
+                val arr = body.optJSONArray("items")
+                sentItems.clear()
+                if (arr != null) {
+                    val vnZone = java.time.ZoneId.of("Asia/Ho_Chi_Minh")
+                    for (i in 0 until arr.length()) {
+                        val obj = arr.getJSONObject(i)
+                        val rawTime = obj.optString("created_at", "")
+                        val formattedTime = try {
+                            val zdt = Instant.parse(rawTime).atZone(vnZone)
+                            String.format("%02d:%02d · %02d/%02d/%04d", zdt.hour, zdt.minute, zdt.dayOfMonth, zdt.monthValue, zdt.year)
+                        } catch (_: Exception) {
+                            rawTime.replace('T', ' ').take(16)
+                        }
+                        val recipientLabel = obj.optString("recipient_label", "Toàn câu lạc bộ")
+                        val recipientCount = obj.optInt("recipient_count", 0)
+                        val audience = if (recipientCount > 0) "$recipientLabel · $recipientCount thành viên" else recipientLabel
+                        sentItems.add(
+                            ClubAnnouncement(
+                                title = obj.optString("title", ""),
+                                body = obj.optString("body", ""),
+                                sender = obj.optString("sender_name", "Ban chủ nhiệm"),
+                                time = formattedTime,
+                                recipient = audience,
+                                pushEnabled = obj.optBoolean("push", true),
+                                unread = false,
+                            )
+                        )
+                    }
+                }
+                render()
+            }
+        }
     }
 
     private fun showAdminNotificationDetail(item: ClubAnnouncement) {
@@ -811,19 +851,113 @@ class MainActivity : AppCompatActivity() {
         val view = layoutInflater.inflate(R.layout.qt_screen_notification_compose, container, false)
         container.removeAllViews(); container.addView(view)
         view.findViewById<TextView>(R.id.compose_back).setOnClickListener { showAdminNotifications() }
-        val recipients = listOf("Toàn câu lạc bộ", "Ban Truyền thông", "Ban Kỹ thuật", "Ban Sự kiện", "Ban Hậu cần")
+
+        val titleInput = view.findViewById<EditText>(R.id.compose_title)
+        val bodyInput = view.findViewById<EditText>(R.id.compose_body)
+        titleInput.setText("")
+        bodyInput.setText("")
+        bodyInput.hint = "Nhập nội dung thông báo gửi đến thành viên"
+
+        val audienceText = view.findViewById<TextView>(R.id.compose_audience)
         val spinner = view.findViewById<Spinner>(R.id.compose_recipient)
-        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, recipients)
-        view.findViewById<Button>(R.id.compose_send).setOnClickListener {
-            val title = view.findViewById<EditText>(R.id.compose_title).text.toString().trim()
-            val body = view.findViewById<EditText>(R.id.compose_body).text.toString().trim()
-            if (title.isBlank()) { view.findViewById<EditText>(R.id.compose_title).error = "Nhập tiêu đề"; return@setOnClickListener }
-            if (body.isBlank()) { view.findViewById<EditText>(R.id.compose_body).error = "Nhập nội dung"; return@setOnClickListener }
-            val recipient = recipients[spinner.selectedItemPosition]
-            val push = view.findViewById<CheckBox>(R.id.compose_push).isChecked
-            notificationsVm.add(ClubAnnouncement(title, body, "Ban chủ nhiệm", "Vừa xong", recipient, push))
-            Toast.makeText(this, "Đã gửi thông báo", Toast.LENGTH_SHORT).show()
-            showAdminNotifications()
+        val sendBtn = view.findViewById<Button>(R.id.compose_send)
+
+        data class RecipientOption(val id: Int?, val label: String, val count: Int?)
+        val options = mutableListOf(RecipientOption(null, "Toàn câu lạc bộ", null))
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, mutableListOf("Toàn câu lạc bộ"))
+        spinner.adapter = adapter
+
+        fun updateAudienceLabel() {
+            val opt = options.getOrNull(spinner.selectedItemPosition) ?: return
+            audienceText.text = when {
+                opt.count != null -> "Sẵn sàng gửi đến ${opt.count} thành viên (${opt.label})"
+                else -> "Sẵn sàng gửi đến ${opt.label}"
+            }
+        }
+        updateAudienceLabel()
+
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, v: View?, pos: Int, id: Long) = updateAudienceLabel()
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        // Tải danh sách ban và tổng số thành viên thật từ backend
+        apiRequest("GET", "/members?page=1&limit=1&status=active") { status, body ->
+            if (activeScreen != "notification_compose") return@apiRequest
+            if (status in 200..299) {
+                val total = body.optJSONObject("pagination")?.optInt("total", 0) ?: 0
+                if (total > 0) {
+                    options[0] = RecipientOption(null, "Toàn câu lạc bộ", total)
+                    updateAudienceLabel()
+                }
+            }
+        }
+        apiRequest("GET", "/departments") { status, body ->
+            if (activeScreen != "notification_compose") return@apiRequest
+            if (status in 200..299) {
+                val arr = body.optJSONArray("data") ?: return@apiRequest
+                val first = options[0]
+                options.clear()
+                options.add(first)
+                val labels = mutableListOf(first.label)
+                for (i in 0 until arr.length()) {
+                    val d = arr.getJSONObject(i)
+                    val id = d.optInt("id", 0)
+                    val name = d.optString("name", "")
+                    val count = d.optInt("member_count", 0)
+                    if (id > 0 && name.isNotBlank()) {
+                        options.add(RecipientOption(id, name, count))
+                        labels.add(name)
+                    }
+                }
+                adapter.clear()
+                adapter.addAll(labels)
+                adapter.notifyDataSetChanged()
+                updateAudienceLabel()
+            }
+        }
+
+        sendBtn.setOnClickListener {
+            val title = titleInput.text.toString().trim()
+            val body = bodyInput.text.toString().trim()
+            if (title.isBlank()) { titleInput.error = "Nhập tiêu đề"; return@setOnClickListener }
+            if (body.isBlank()) { bodyInput.error = "Nhập nội dung"; return@setOnClickListener }
+            val chosen = options.getOrNull(spinner.selectedItemPosition) ?: options[0]
+            val push = true
+
+            sendBtn.isEnabled = false
+            sendBtn.text = "Đang gửi..."
+            val payload = JSONObject().apply {
+                put("title", title)
+                put("content", body)
+                put("push", push)
+                if (chosen.id != null) put("department_id", chosen.id)
+            }
+            apiRequest("POST", "/notifications", payload) { status, resp ->
+                if (activeScreen != "notification_compose") return@apiRequest
+                sendBtn.isEnabled = true
+                sendBtn.text = "Gửi thông báo"
+                if (status in 200..299) {
+                    val sentCount = resp.optJSONObject("data")?.optInt("recipient_count", 0) ?: 0
+                    val audienceLabel = if (sentCount > 0) "${chosen.label} · $sentCount thành viên" else chosen.label
+                    notificationsVm.add(ClubAnnouncement(title, body, appContainer.session.user.value?.fullName ?: "Ban chủ nhiệm", "Vừa xong", audienceLabel, push))
+                    if (push) {
+                        LocalPushHelper.showPushIfNew(
+                            context = this,
+                            userId = "admin_${appContainer.session.user.value?.id ?: 0}",
+                            notificationId = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                            title = title,
+                            body = body,
+                        )
+                    }
+                    Toast.makeText(this, "Đã gửi thông báo đến $sentCount thành viên", Toast.LENGTH_SHORT).show()
+                    showAdminNotifications()
+                } else {
+                    val msg = resp.optJSONObject("error")?.optString("message")?.ifBlank { null }
+                        ?: "Không thể gửi thông báo (mã $status)"
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
@@ -1040,7 +1174,7 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<TextView>(R.id.leave_approval_member_meta).text =
             "${request.studentId.orEmpty()} · ${request.departmentNames.orEmpty()}"
         view.findViewById<TextView>(R.id.leave_approval_reason).text = request.reason
-        view.findViewById<TextView>(R.id.leave_approval_back).setOnClickListener { showLeaveClubAdmin() }
+        view.findViewById<View>(R.id.leave_approval_back).setOnClickListener { showLeaveClubAdmin() }
         view.findViewById<TextView>(R.id.cancel_leave_club_approval).setOnClickListener { showLeaveClubAdmin() }
         view.findViewById<TextView>(R.id.approve_leave_club).setOnClickListener { confirm ->
             confirm.isEnabled = false
@@ -1186,55 +1320,83 @@ class MainActivity : AppCompatActivity() {
             it.position.equals("head", ignoreCase = true) || it.position.equals("TRUONG_BAN", ignoreCase = true)
         }
         val deptNames = member.departments.orEmpty().joinToString(", ") { it.name }.ifBlank { "Chưa phân ban" }
-        view.findViewById<TextView>(R.id.role_permission_back).setOnClickListener { showDetail(member.id) }
-        view.findViewById<TextView>(R.id.role_permission_member).text =
-            "${member.fullName} · ${member.studentId.orEmpty()} · $deptNames · Hiện tại: ${roleLabel(member.role)}"
+        val primaryDept = member.departments.orEmpty().firstOrNull()?.name ?: "Chưa phân ban"
+        val studentIdPart = member.studentId?.takeIf { it.isNotBlank() }
+        val memberMeta = listOfNotNull(studentIdPart, deptNames).joinToString(" · ")
 
-        val radioGroup = view.findViewById<RadioGroup>(R.id.system_role_choices)
-        val rbMember = view.findViewById<RadioButton>(R.id.role_member)
-        val rbLead = view.findViewById<RadioButton>(R.id.role_lead)
-        val rbBoard = view.findViewById<RadioButton>(R.id.role_board)
+        view.findViewById<View>(R.id.role_permission_back).setOnClickListener { showDetail(member.id) }
+        view.findViewById<TextView>(R.id.role_permission_subtitle).text = "$primaryDept / ${member.fullName}"
+        view.findViewById<TextView>(R.id.role_permission_member_name).text = member.fullName
+        view.findViewById<TextView>(R.id.role_permission_member).text = memberMeta
+
+        val cardMember = view.findViewById<View>(R.id.role_card_member)
+        val cardLead = view.findViewById<View>(R.id.role_card_lead)
+        val cardBoard = view.findViewById<View>(R.id.role_card_board)
+        val radioMember = view.findViewById<View>(R.id.role_radio_member)
+        val radioLead = view.findViewById<View>(R.id.role_radio_lead)
+        val radioBoard = view.findViewById<View>(R.id.role_radio_board)
+        val noticeTitle = view.findViewById<TextView>(R.id.role_permission_notice_title)
         val notice = view.findViewById<TextView>(R.id.role_permission_notice)
         val saveBtn = view.findViewById<Button>(R.id.save_system_role)
         val transferBtn = view.findViewById<Button>(R.id.open_chair_transfer_from_role)
 
-        val initialRoleId = when {
-            member.role == "exec" && isDeptHead -> R.id.role_lead
-            member.role == "exec" -> R.id.role_board
-            member.role == "member" -> R.id.role_member
-            else -> -1
-        }
-        if (initialRoleId != -1) {
-            radioGroup.check(initialRoleId)
-        } else {
-            radioGroup.clearCheck()
+        var selectedRoleKey: String? = when {
+            member.role == "exec" && isDeptHead -> "lead"
+            member.role == "exec" -> "board"
+            member.role == "member" -> "member"
+            else -> null
         }
 
+        fun updateRoleSelectionUi() {
+            val isMember = selectedRoleKey == "member"
+            val isLead = selectedRoleKey == "lead"
+            val isBoard = selectedRoleKey == "board"
+
+            radioMember.setBackgroundResource(if (isMember) R.drawable.bg_radio_checked else R.drawable.bg_radio_unchecked)
+            radioLead.setBackgroundResource(if (isLead) R.drawable.bg_radio_checked else R.drawable.bg_radio_unchecked)
+            radioBoard.setBackgroundResource(if (isBoard) R.drawable.bg_radio_checked else R.drawable.bg_radio_unchecked)
+
+            cardMember.setBackgroundResource(if (isMember) R.drawable.bg_role_card_selected else R.drawable.bg_role_card_unselected)
+            cardLead.setBackgroundResource(if (isLead) R.drawable.bg_role_card_selected else R.drawable.bg_role_card_unselected)
+            cardBoard.setBackgroundResource(if (isBoard) R.drawable.bg_role_card_selected else R.drawable.bg_role_card_unselected)
+        }
+        updateRoleSelectionUi()
+
         val editable = isViewerOwner && !isTargetOwner
-        rbMember.isEnabled = editable
-        rbLead.isEnabled = editable
-        rbBoard.isEnabled = editable
+        val cardAlpha = if (editable) 1f else 0.6f
+        listOf(cardMember, cardLead, cardBoard).forEach { card ->
+            card.isEnabled = editable
+            card.alpha = cardAlpha
+        }
+        if (editable) {
+            cardMember.setOnClickListener { selectedRoleKey = "member"; updateRoleSelectionUi() }
+            cardLead.setOnClickListener { selectedRoleKey = "lead"; updateRoleSelectionUi() }
+            cardBoard.setOnClickListener { selectedRoleKey = "board"; updateRoleSelectionUi() }
+        }
         saveBtn.isEnabled = editable
         saveBtn.alpha = if (editable) 1f else 0.5f
 
         when {
             !isViewerOwner -> {
-                notice.text = "Chỉ Chủ nhiệm mới có quyền thay đổi vai trò."
+                noticeTitle.text = "Chỉ chủ nhiệm được thay đổi vai trò."
+                notice.text = "Bạn chỉ có quyền xem vai trò hiện tại của thành viên."
             }
             isTargetOwner -> {
+                noticeTitle.text = "Không thể đổi trực tiếp vai trò Chủ nhiệm."
                 notice.text = "Vai trò Chủ nhiệm chỉ có thể thay đổi qua chức năng Chuyển giao Chủ nhiệm."
                 transferBtn.visibility = View.VISIBLE
                 transferBtn.setOnClickListener { showChairTransfer() }
             }
             else -> {
-                notice.text = "Chỉ Chủ nhiệm mới có quyền thay đổi vai trò. Thay đổi có hiệu lực ngay sau khi lưu."
+                noticeTitle.text = "Chỉ chủ nhiệm được thay đổi vai trò."
+                notice.text = "Quyền được áp dụng theo vai trò đã chọn; không thay đổi ban của thành viên."
             }
         }
 
         saveBtn.setOnClickListener {
             if (!editable) return@setOnClickListener
-            when (radioGroup.checkedRadioButtonId) {
-                R.id.role_member -> {
+            when (selectedRoleKey) {
+                "member" -> {
                     MaterialAlertDialogBuilder(this)
                         .setTitle("Xác nhận phân quyền")
                         .setMessage("Đổi vai trò hệ thống của ${member.fullName} sang Thành viên? Thay đổi sẽ có hiệu lực ngay lập tức.")
@@ -1244,7 +1406,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         .show()
                 }
-                R.id.role_board -> {
+                "board" -> {
                     MaterialAlertDialogBuilder(this)
                         .setTitle("Xác nhận phân quyền")
                         .setMessage("Cấp vai trò Ban điều hành cho ${member.fullName}? Thành viên sẽ có quyền quản trị ngay lập tức.")
@@ -1254,7 +1416,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         .show()
                 }
-                R.id.role_lead -> {
+                "lead" -> {
                     val depts = member.departments.orEmpty()
                     if (depts.isEmpty()) {
                         Toast.makeText(
@@ -1797,18 +1959,22 @@ class MainActivity : AppCompatActivity() {
         apiRequest("GET", "/events?status=upcoming&page=1&limit=5") { status, body ->
             if (activeScreen != "overview") return@apiRequest
             if (status in 200..299) {
-                val arr = body.optJSONArray("data")
-                val total = body.optJSONObject("pagination")?.optInt("total", arr?.length() ?: 0) ?: (arr?.length() ?: 0)
+                val arr = body.optJSONArray("items") ?: body.optJSONArray("data")
+                val total = when {
+                    body.has("total") -> body.optInt("total", arr?.length() ?: 0)
+                    body.optJSONObject("pagination") != null -> body.optJSONObject("pagination")?.optInt("total", arr?.length() ?: 0) ?: 0
+                    else -> arr?.length() ?: 0
+                }
                 upcomingCountView.text = String.format("%02d", total)
                 if (arr != null && arr.length() > 0) {
                     val ev = arr.getJSONObject(0)
-                    val title = ev.optString("title", "Sự kiện CLB")
+                    val title = ev.optString("name").ifBlank { ev.optString("title", "Sự kiện CLB") }
                     val location = ev.optString("location", "")
                     val capacity = ev.optInt("capacity", 0)
                     val registered = ev.optInt("registered_count", 0)
-                    val remaining = (capacity - registered).coerceAtLeast(0)
-                    val startRaw = ev.optString("start_time", "")
-                    val endRaw = ev.optString("end_time", "")
+                    val remaining = if (ev.has("available_slots")) ev.optInt("available_slots", 0) else (capacity - registered).coerceAtLeast(0)
+                    val startRaw = ev.optString("start_at").ifBlank { ev.optString("start_time", "") }
+                    val endRaw = ev.optString("end_at").ifBlank { ev.optString("end_time", "") }
                     val vnZone = java.time.ZoneId.of("Asia/Ho_Chi_Minh")
                     val startZdt = try { Instant.parse(startRaw).atZone(vnZone) } catch (_: Exception) { null }
                     val endZdt = try { Instant.parse(endRaw).atZone(vnZone) } catch (_: Exception) { null }

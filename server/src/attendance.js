@@ -159,12 +159,17 @@ export function createAttendanceRouter({ pool, authenticate: sharedAuthenticate 
     const limit = Number(req.query.limit ?? 20);
     if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) return fail(res, 400, 'VALIDATION_ERROR', 'Phân trang không hợp lệ');
     const values = [userId];
-    const total = await pool.query('SELECT COUNT(*)::int AS total FROM event_registrations WHERE user_id = $1', values);
+    const total = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM event_registrations
+       WHERE user_id = $1 AND (status = 'registered' OR checked_in_at IS NOT NULL)`,
+      values
+    );
     const result = await pool.query(
       `SELECT e.id AS event_id, e.title, e.start_time, TRUE AS registered,
               (r.checked_in_at IS NOT NULL) AS attended, r.checked_in_at
        FROM event_registrations r JOIN events e ON e.id = r.event_id
-       WHERE r.user_id = $1
+       WHERE r.user_id = $1 AND (r.status = 'registered' OR r.checked_in_at IS NOT NULL)
        ORDER BY e.start_time DESC LIMIT $2 OFFSET $3`, [userId, limit, (page - 1) * limit]
     );
     const count = total.rows[0].total;

@@ -207,16 +207,110 @@ export function createEventsRouter({ pool, authenticate }) {
   }));
 
   router.get('/notifications', asyncRoute(async (req, res) => {
-    const limit = Math.min(100,Math.max(1,Number(req.query.limit ?? 20)));
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit ?? 50)));
     const rows = await pool.query(
-      `SELECT id,type,ref_id AS event_id,title,content AS body,created_at,NULL::timestamptz AS read_at,is_read
-       FROM notifications WHERE user_id=$1 AND type LIKE 'event_%' ORDER BY created_at DESC,id DESC LIMIT $2`,[Number(req.user.id),limit]);
-    const unread = await pool.query(`SELECT COUNT(*)::int AS count FROM notifications WHERE user_id=$1 AND type LIKE 'event_%' AND NOT is_read`,[Number(req.user.id)]);
-    res.json({ items:rows.rows,unread_count:unread.rows[0].count,page:1,limit,total:rows.rows.length });
+      `SELECT n.id, n.type,
+              CASE WHEN n.type LIKE 'event_%' THEN n.ref_id ELSE NULL END AS event_id,
+              n.title, n.content AS body, n.created_at,
+              NULL::timestamptz AS read_at, n.is_read,
+              COALESCE(u.full_name, 'Ban chủ nhiệm') AS sender_name
+       FROM notifications n
+       LEFT JOIN users u ON u.id = n.created_by
+       WHERE n.user_id = $1
+       ORDER BY n.created_at DESC, n.id DESC
+       LIMIT $2`,
+      [Number(req.user.id), limit]
+    );
+    const unread = await pool.query(
+      `SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1 AND NOT is_read`,
+      [Number(req.user.id)]
+    );
+    res.json({ items: rows.rows, unread_count: unread.rows[0].count, page: 1, limit, total: rows.rows.length });
   }));
+
+  router.post('/notifications', admin, asyncRoute(async (req, res) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+    const push = true;
+    const rawDeptId = req.body?.department_id;
+    const deptId = rawDeptId != null && rawDeptId !== '' ? Number(rawDeptId) : null;
+    if (!title || !content) return fail(res, 400, 'VALIDATION_ERROR', 'Vui lòng nhập tiêu đề và nội dung thông báo.');
+    if (deptId !== null && (!Number.isInteger(deptId) || deptId <= 0)) {
+      return fail(res, 400, 'VALIDATION_ERROR', 'Ban nhận thông báo không hợp lệ.');
+    }
+
+    let userRows;
+    if (deptId !== null) {
+      userRows = await pool.query(
+        `SELECT DISTINCT u.id
+         FROM users u
+         JOIN department_members dm ON dm.user_id = u.id
+         WHERE dm.department_id = $1 AND u.status = 'active'`,
+        [deptId]
+      );
+    } else {
+      userRows = await pool.query(`SELECT id FROM users WHERE status = 'active'`);
+    }
+    const userIds = userRows.rows.map((r) => Number(r.id));
+    if (!userIds.length) {
+      return fail(res, 400, 'NO_RECIPIENTS', 'Không có thành viên đang hoạt động trong nhóm nhận này.');
+    }
+
+    const type = push ? 'announcement_push' : 'announcement';
+    const createdBy = Number(req.user.id);
+    const inserted = await pool.query(
+      `INSERT INTO notifications (user_id, title, content, created_by, type, ref_id)
+       SELECT x, $2, $3, $4, $5, $6 FROM unnest($1::bigint[]) AS x
+       RETURNING created_at`,
+      [userIds, title, content, createdBy, type, deptId]
+    );
+    res.status(201).json({
+      data: {
+        title,
+        content,
+        push,
+        department_id: deptId,
+        recipient_count: userIds.length,
+        created_at: inserted.rows[0]?.created_at ?? new Date().toISOString()
+      }
+    });
+  }));
+
+  router.get('/notifications/sent', admin, asyncRoute(async (req, res) => {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit ?? 50)));
+    const rows = await pool.query(
+      `SELECT MIN(n.id)::int AS id,
+              n.title,
+              n.content AS body,
+              n.type,
+              (n.type = 'announcement_push') AS push,
+              n.ref_id AS department_id,
+              COALESCE(d.name, 'Toàn câu lạc bộ') AS recipient_label,
+              COALESCE(u.full_name, 'Ban chủ nhiệm') AS sender_name,
+              COUNT(*)::int AS recipient_count,
+              MAX(n.created_at) AS created_at
+       FROM notifications n
+       LEFT JOIN users u ON u.id = n.created_by
+       LEFT JOIN departments d ON d.id = n.ref_id
+       WHERE n.type IN ('announcement', 'announcement_push')
+       GROUP BY n.title, n.content, n.type, n.ref_id, d.name, u.full_name, date_trunc('second', n.created_at)
+       ORDER BY MAX(n.created_at) DESC
+       LIMIT $1`,
+      [limit]
+    );
+    res.json({ items: rows.rows });
+  }));
+
   router.post('/notifications/read-all', asyncRoute(async (req, res) => {
-    await pool.query(`UPDATE notifications SET is_read=TRUE WHERE user_id=$1 AND type LIKE 'event_%' AND NOT is_read`,[Number(req.user.id)]);
-    res.json({ ok:true });
+    await pool.query(`UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND NOT is_read`, [Number(req.user.id)]);
+    res.json({ ok: true });
+  }));
+
+  router.post('/notifications/:id/read', asyncRoute(async (req, res) => {
+    const id = eventId(req.params.id);
+    if (!id) return fail(res, 400, 'VALIDATION_ERROR', 'Mã thông báo không hợp lệ');
+    await pool.query(`UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2`, [id, Number(req.user.id)]);
+    res.json({ ok: true });
   }));
 
   return router;

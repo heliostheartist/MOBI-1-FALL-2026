@@ -63,7 +63,9 @@ object EventRepository {
 
     // ----- V5 -----
     suspend fun notifications(): ApiResult<NotificationPage> =
-        safeCall { api.notifications(20) }.map { NotificationPage(it.items, it.unreadCount) }
+        safeCall { api.notifications(50) }.map { NotificationPage(it.items, it.unreadCount) }
 
     suspend fun markAllRead(): ApiResult<OkResponse> = safeCall { api.markAllRead() }
+
+    suspend fun markRead(id: Int): ApiResult<OkResponse> = safeCall { api.markRead(id) }
 }

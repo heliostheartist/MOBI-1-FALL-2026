@@ -64,6 +64,9 @@ interface EventApi {
 
     @POST("notifications/read-all")
     suspend fun markAllRead(): Response<OkResponse>
+
+    @POST("notifications/{id}/read")
+    suspend fun markRead(@Path("id") id: Int): Response<OkResponse>
 }
 
 object ApiClient {

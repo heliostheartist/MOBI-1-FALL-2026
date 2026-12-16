@@ -19,6 +19,7 @@ import com.example.blow_nexus.core.logic.ProfileFormatters
 import com.example.blow_nexus.core.ui.*
 import com.example.blow_nexus.databinding.TvFragmentProfileBinding
 import com.example.blow_nexus.ui.session.SessionViewModel
+import com.example.clb.NotificationViewModel
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ProfileFragment : ViewBindingFragment<TvFragmentProfileBinding>(TvFragmentProfileBinding::inflate) {
@@ -73,6 +74,12 @@ class ProfileFragment : ViewBindingFragment<TvFragmentProfileBinding>(TvFragment
         }
 
         viewLaunch { vm.state.collect { render(it) } }
+        viewLaunch {
+            NotificationViewModel.unreadBadgeCount.collect { count ->
+                b.tvBellBadge.visibility = if (count > 0) View.VISIBLE else View.GONE
+                b.tvBellBadge.text = if (count > 99) "99+" else count.toString()
+            }
+        }
         viewLaunch {
             vm.avatarDone.collect {
                 Toast.makeText(requireContext(), R.string.avatar_success, Toast.LENGTH_SHORT).show()

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/screen_bg"
+    android:background="@color/background"
     android:clipToPadding="false"
     android:fillViewport="true">
 
@@ -10,111 +11,289 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="18dp"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="14dp"
         android:paddingBottom="28dp">
 
-        <TextView
-            android:id="@+id/role_permission_back"
+        <!-- Header: icon back + tiêu đề + dòng phụ -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:text="‹  Chi tiết thành viên"
-            android:textColor="@color/primary"
-            android:textSize="14sp" />
+            android:orientation="horizontal">
 
+            <ImageView
+                android:id="@+id/role_permission_back"
+                android:layout_width="36dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Quay lại"
+                android:padding="6dp"
+                android:src="@drawable/ic_back"
+                app:tint="@color/text_primary" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Phân quyền"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/role_permission_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Card thông tin thành viên -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_info_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="18dp">
+
+            <TextView
+                android:id="@+id/role_permission_member_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/role_permission_member"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/role_permission_member_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Quyền được cập nhật khi chọn Lưu phân quyền."
+                android:textColor="@color/brand_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tiêu đề mục Vai trò hệ thống -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Phân quyền"
-            android:textColor="@color/ink"
-            android:textSize="22sp"
+            android:layout_marginTop="22dp"
+            android:text="Vai trò hệ thống"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/role_permission_member"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
-
-        <RadioGroup
-            android:id="@+id/system_role_choices"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp">
-
-            <RadioButton
-                android:id="@+id/role_member"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/card_bg"
-                android:buttonTint="@color/primary"
-                android:padding="16dp"
-                android:text="Thành viên\nXem sự kiện, nhận thông báo và quét mã điểm danh."
-                android:textColor="@color/ink"
-                android:textSize="14sp" />
-
-            <RadioButton
-                android:id="@+id/role_lead"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/card_bg"
-                android:buttonTint="@color/primary"
-                android:padding="16dp"
-                android:text="Trưởng ban\nĐiều phối đội ngũ và xem thành viên trong ban phụ trách."
-                android:textColor="@color/ink"
-                android:textSize="14sp" />
-
-            <RadioButton
-                android:id="@+id/role_board"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/card_bg"
-                android:buttonTint="@color/primary"
-                android:padding="16dp"
-                android:text="Ban điều hành\nQuản lý sự kiện, mở mã QR và gửi thông báo."
-                android:textColor="@color/ink"
-                android:textSize="14sp" />
-        </RadioGroup>
-
-        <TextView
-            android:id="@+id/role_permission_notice"
+        <!-- Lựa chọn 1: Thành viên -->
+        <LinearLayout
+            android:id="@+id/role_card_member"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/nav_selected"
-            android:padding="16dp"
-            android:text="Chỉ Chủ nhiệm được thay đổi vai trò hệ thống."
-            android:textColor="@color/primary"
-            android:textSize="13sp" />
+            android:background="@drawable/bg_role_card_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
 
-        <Button
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/role_radio_member"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_radio_unchecked" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="Thành viên"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="2dp"
+                android:text="Xem sự kiện, nhận thông báo và quét mã điểm danh."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Lựa chọn 2: Trưởng ban -->
+        <LinearLayout
+            android:id="@+id/role_card_lead"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_role_card_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/role_radio_lead"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_radio_unchecked" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="Trưởng ban"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="2dp"
+                android:text="Điều phối đội ngũ và xem thành viên trong ban phụ trách."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Lựa chọn 3: Ban điều hành -->
+        <LinearLayout
+            android:id="@+id/role_card_board"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_role_card_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/role_radio_board"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_radio_unchecked" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="Ban điều hành"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="2dp"
+                android:text="Quản lý sự kiện, mở mã QR và gửi thông báo."
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Hộp lưu ý -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_info_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+
+            <TextView
+                android:id="@+id/role_permission_notice_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chỉ chủ nhiệm được thay đổi vai trò."
+                android:textColor="@color/brand_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/role_permission_notice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="2dp"
+                android:text="Quyền được áp dụng theo vai trò đã chọn; không thay đổi ban của thành viên."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Nút Lưu phân quyền -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/save_system_role"
+            style="@style/Widget.BlowNexus.Button"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="18dp"
-            android:backgroundTint="@color/primary"
-            android:text="Lưu phân quyền"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="15sp" />
+            android:text="Lưu phân quyền" />
 
-        <Button
+        <!-- Nút Chuyển giao Chủ nhiệm (chỉ hiện khi xem Chủ nhiệm) -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/open_chair_transfer_from_role"
+            style="@style/Widget.BlowNexus.Button"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/danger_bg"
             android:text="Chuyển giao Chủ nhiệm"
-            android:textAllCaps="false"
             android:textColor="@color/danger"
             android:textSize="14sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:backgroundTint="@color/danger_bg" />
     </LinearLayout>
 </ScrollView>

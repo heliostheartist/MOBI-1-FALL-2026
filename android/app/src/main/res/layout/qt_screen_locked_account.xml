@@ -8,7 +8,6 @@
     android:background="@color/screen_bg">
     <TextView android:id="@+id/locked_account_back" android:layout_width="match_parent" android:layout_height="44dp" android:gravity="center_vertical" android:text="‹  Tài khoản" android:textColor="@color/primary" android:textSize="14sp" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Trạng thái tài khoản" android:textColor="@color/ink" android:textSize="22sp" android:textStyle="bold" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="UC13 · Khóa tài khoản" android:textColor="@color/muted" android:textSize="12sp" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:background="#FFF0F0" android:orientation="vertical" android:padding="18dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ĐÃ CẬP NHẬT TRẠNG THÁI" android:textColor="#C94343" android:textSize="10sp" android:textStyle="bold" />
         <TextView android:id="@+id/locked_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Tài khoản đã bị khóa" android:textColor="@color/ink" android:textSize="22sp" android:textStyle="bold" />
