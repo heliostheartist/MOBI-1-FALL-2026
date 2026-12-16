@@ -6,31 +6,32 @@ BEGIN;
 
 -- Người tham gia mẫu chỉ dùng để hiển thị danh sách đăng ký.
 -- Muốn đăng nhập bằng tài khoản demo, dùng `npm run db:seed:demo`.
-INSERT INTO public.users (full_name, mssv, email, role, status)
+INSERT INTO public.users (full_name, mssv, email, password_hash, role, status)
 VALUES
-  ('Nguyễn Văn A', 'EVT-DEMO-001', 'event.member01@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Trần Thị B',   'EVT-DEMO-002', 'event.member02@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Lê Minh C',    'EVT-DEMO-003', 'event.member03@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Phạm Quốc D',  'EVT-DEMO-004', 'event.member04@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Hoàng Thu E',  'EVT-DEMO-005', 'event.member05@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Đỗ Gia F',     'EVT-DEMO-006', 'event.member06@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Vũ Hải G',     'EVT-DEMO-007', 'event.member07@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Bùi Lan H',    'EVT-DEMO-008', 'event.member08@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Đặng Minh I',  'EVT-DEMO-009', 'event.member09@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Phan Ngọc K',  'EVT-DEMO-010', 'event.member10@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Mai Anh L',    'EVT-DEMO-011', 'event.member11@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Đỗ Hoàng M',   'EVT-DEMO-012', 'event.member12@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Ngô Hà N',     'EVT-DEMO-013', 'event.member13@blownexus.test', 'THANH_VIEN', 'active'),
-  ('Lý Thanh P',   'EVT-DEMO-014', 'event.member14@blownexus.test', 'THANH_VIEN', 'active')
+  ('Nguyễn Văn A', 'EVT-DEMO-001', 'event.member01@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Trần Thị B',   'EVT-DEMO-002', 'event.member02@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Lê Minh C',    'EVT-DEMO-003', 'event.member03@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Phạm Quốc D',  'EVT-DEMO-004', 'event.member04@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Hoàng Thu E',  'EVT-DEMO-005', 'event.member05@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Đỗ Gia F',     'EVT-DEMO-006', 'event.member06@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Vũ Hải G',     'EVT-DEMO-007', 'event.member07@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Bùi Lan H',    'EVT-DEMO-008', 'event.member08@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Đặng Minh I',  'EVT-DEMO-009', 'event.member09@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Phan Ngọc K',  'EVT-DEMO-010', 'event.member10@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Mai Anh L',    'EVT-DEMO-011', 'event.member11@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Đỗ Hoàng M',   'EVT-DEMO-012', 'event.member12@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Ngô Hà N',     'EVT-DEMO-013', 'event.member13@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active'),
+  ('Lý Thanh P',   'EVT-DEMO-014', 'event.member14@blownexus.test', '!seed-disabled', 'THANH_VIEN', 'active')
 ON CONFLICT DO NOTHING;
 
 -- Tên cột và kiểu thời gian khớp public.events trong base_schema.sql.
 -- PostgreSQL dùng CURRENT_TIMESTAMP + INTERVAL, không dùng DATE_ADD/UTC_TIMESTAMP.
 INSERT INTO public.events
-  (title, description, location, start_time, end_time, capacity, status, created_by)
+  (title, description, location, start_time, end_time, register_deadline, capacity, status, created_by)
 SELECT seed.title, seed.description, seed.location,
        CURRENT_TIMESTAMP + seed.starts_in,
        CURRENT_TIMESTAMP + seed.ends_in,
+       CURRENT_TIMESTAMP + seed.starts_in,
        seed.capacity, seed.status,
        (SELECT u.id
           FROM public.users u
